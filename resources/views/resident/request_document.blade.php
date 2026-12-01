@@ -278,6 +278,21 @@
     transition: all 0.2s ease;
     background: #ffffff;
     border: 1px solid #e2e8f0;
+    height: 100%;
+}
+.doc-type-card .doc-type-name {
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    line-height: 1.35;
+}
+@media (max-width: 575.98px) {
+    #docTypeGrid .doc-type-card {
+        padding: 10px 12px !important;
+    }
+    #docTypeGrid .doc-type-name {
+        font-size: 13px !important;
+    }
 }
 .doc-type-card:hover {
     border-color: var(--color-primary) !important;
@@ -618,15 +633,15 @@ html[data-bs-theme="dark"] .file-type-select {
                                 $docFeeFormatted = 'FREE';
                             }
                         @endphp
-                        <div class="col-6 col-md-4 doc-type-item" data-value="{{ $docName }}" data-icon="{{ $docIcon }}">
-                            <div class="doc-type-card d-flex align-items-center gap-2 p-2 border rounded-3 cursor-pointer {{ $selectedDoc === $docName ? 'selected' : '' }}"
+                        <div class="col-12 col-sm-6 col-lg-4 doc-type-item" data-value="{{ $docName }}" data-icon="{{ $docIcon }}">
+                            <div class="doc-type-card d-flex align-items-center gap-2 p-2 border rounded-3 cursor-pointer h-100 {{ $selectedDoc === $docName ? 'selected' : '' }}"
                                  onclick="selectDocType('{{ addslashes($docName) }}')">
                                 <div class="doc-type-icon" style="width:32px;height:32px;border-radius:8px;background:rgba(30,64,175,0.08);color:var(--color-primary);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px;">
                                     <i class="fa-solid {{ $docIcon }}"></i>
                                 </div>
                                 <div class="flex-grow-1 min-w-0" style="min-width:0;">
-                                    <span class="doc-type-name d-block text-truncate" style="font-size:12px;font-weight:600;color:var(--color-text);line-height:1.3;" title="{{ $docName }}">{{ $docName }}</span>
-                                    <span class="{{ $isBusiness ? 'text-warning fw-bold' : 'text-muted' }}" style="font-size:10.5px;">{{ $docFeeFormatted }}</span>
+                                    <span class="doc-type-name d-block" style="font-size:12px;font-weight:600;color:var(--color-text);line-height:1.35;" title="{{ $docName }}">{{ $docName }}</span>
+                                    <span class="d-block mt-1 {{ $isBusiness ? 'text-warning fw-bold' : 'text-muted' }}" style="font-size:10.5px;line-height:1.2;">{{ $docFeeFormatted }}</span>
                                 </div>
                             </div>
                         </div>

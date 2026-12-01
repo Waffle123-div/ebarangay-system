@@ -93,6 +93,8 @@ class DynamicDocumentTypeSelectionTest extends TestCase
         $resResponse->assertSee($uniqueDocName);
         $resResponse->assertSee('₱150.00');
         $resResponse->assertSee('Electrical Plan');
+        $resResponse->assertSee('col-12 col-sm-6 col-lg-4 doc-type-item', false);
+        $resResponse->assertDontSee('doc-type-name d-block text-truncate', false);
     }
 
     public function test_updated_document_type_in_admin_updates_details_in_resident_request_selection(): void
