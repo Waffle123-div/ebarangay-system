@@ -2923,28 +2923,47 @@ if (auth()->check()) {
             const stack = document.getElementById('agy-toast-stack');
             if (!stack) return;
 
+            const allowedTypes = ['success', 'info', 'warning', 'danger'];
+            const safeType = allowedTypes.includes(type) ? type : 'info';
+
             const iconMap = {
                 success: 'fa-check',
                 info:    'fa-circle-info',
                 warning: 'fa-triangle-exclamation',
                 danger:  'fa-circle-xmark',
             };
-            const icon = iconMap[type] || 'fa-bell';
+            const icon = iconMap[safeType] || 'fa-bell';
 
             const toast = document.createElement('div');
             toast.className = 'agy-toast';
-            toast.innerHTML = `
-                <div class="agy-toast-icon ${type}">
-                    <i class="fa-solid ${icon}"></i>
-                </div>
-                <div class="agy-toast-body">
-                    <div class="agy-toast-title">${title}</div>
-                    <div class="agy-toast-msg">${message}</div>
-                </div>
-                <button class="agy-toast-close" aria-label="Close">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            `;
+
+            const iconWrap = document.createElement('div');
+            iconWrap.className = `agy-toast-icon ${safeType}`;
+            const iconEl = document.createElement('i');
+            iconEl.className = `fa-solid ${icon}`;
+            iconWrap.appendChild(iconEl);
+
+            const bodyWrap = document.createElement('div');
+            bodyWrap.className = 'agy-toast-body';
+            const titleEl = document.createElement('div');
+            titleEl.className = 'agy-toast-title';
+            titleEl.textContent = String(title ?? '');
+            const msgEl = document.createElement('div');
+            msgEl.className = 'agy-toast-msg';
+            msgEl.textContent = String(message ?? '');
+            bodyWrap.appendChild(titleEl);
+            bodyWrap.appendChild(msgEl);
+
+            const closeBtn = document.createElement('button');
+            closeBtn.className = 'agy-toast-close';
+            closeBtn.setAttribute('aria-label', 'Close');
+            const closeIcon = document.createElement('i');
+            closeIcon.className = 'fa-solid fa-xmark';
+            closeBtn.appendChild(closeIcon);
+
+            toast.appendChild(iconWrap);
+            toast.appendChild(bodyWrap);
+            toast.appendChild(closeBtn);
 
             function dismiss() {
                 if (toast.classList.contains('hiding')) return;
@@ -2952,7 +2971,7 @@ if (auth()->check()) {
                 setTimeout(() => toast.remove(), 280);
             }
 
-            toast.querySelector('.agy-toast-close').addEventListener('click', dismiss);
+            closeBtn.addEventListener('click', dismiss);
             stack.appendChild(toast);
 
             if (duration > 0) {
@@ -3018,6 +3037,8 @@ if (auth()->check()) {
     <script>
     (function initResidentWebSocket() {
         const currentUserId = {{ auth()->check() ? (int) auth()->id() : 'null' }};
+        const wsToken = @json(\App\Services\WebSocketService::issueClientToken(auth()->user()));
+        if (!wsToken) return;
         const host = window.location.hostname || '127.0.0.1';
         const isLocalHost = host === 'localhost' || host === '127.0.0.1';
         // Avoid Mixed Content ws:// connections when served over HTTPS in production
@@ -3025,7 +3046,7 @@ if (auth()->check()) {
             return;
         }
 
-        const wsUrl = `ws://${host}:8080`;
+        const wsUrl = `ws://${host}:8080/?token=${encodeURIComponent(wsToken)}`;
         let socket = null;
         let reconnectDelay = 2000;
 

@@ -10,12 +10,14 @@ class ChatbotController extends Controller
 {
     public function handleChat(Request $request)
     {
-        // 1. Validate that the incoming request has an array called 'history'
-        $request->validate([
-            'history' => 'required|array'
+        // 1. Strictly validate conversation history roles, length, and message bounds
+        $validated = $request->validate([
+            'history'           => ['required', 'array', 'min:1', 'max:10'],
+            'history.*.role'    => ['required', 'string', 'in:user,assistant'],
+            'history.*.content' => ['required', 'string', 'max:1000'],
         ]);
 
-        $history = $request->input('history');
+        $history = $validated['history'];
 
         // 2. ULTRA-STRICT SYSTEM PROMPT (Few-Shot Cebuano Prompting)
         $systemPrompt = <<<EOT
@@ -61,15 +63,24 @@ EOT;
         }
 
         try {
-            // 4. Send the entire conversation array to the AI
-            $response = Http::withoutVerifying()
-                ->timeout(15)
+            $apiKey = (string) config('services.groq.api_key');
+            if ($apiKey === '') {
+                Log::error('Groq API key is not configured.');
+
+                return response()->json([
+                    'reply' => 'Pasensya, wala pa na-configure ang atong assistant karon. Palihug sulayi og usab taud-taud.'
+                ], 503);
+            }
+
+            // 4. Send the validated conversation array to the AI with TLS verification enabled
+            $response = Http::timeout(15)
                 ->withHeaders([
-                    'Authorization' => 'Bearer ' . env('GROQ_API_KEY'),
+                    'Authorization' => 'Bearer ' . $apiKey,
                     'Content-Type' => 'application/json',
                 ])->post('https://api.groq.com/openai/v1/chat/completions', [
-                    'model' => 'openai/gpt-oss-20b', // <-- THE ACTIVE DEVELOPER MODEL
-                    'messages' => $messages 
+                    'model' => 'openai/gpt-oss-20b',
+                    'messages' => $messages,
+                    'max_tokens' => 512,
                 ]);
 
             if ($response->failed()) {

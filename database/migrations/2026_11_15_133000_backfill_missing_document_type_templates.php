@@ -21,3 +21,4 @@ return new class extends Migration
         // Keep assigned document templates intact
     }
 };
+

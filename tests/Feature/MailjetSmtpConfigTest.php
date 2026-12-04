@@ -42,13 +42,14 @@ class MailjetSmtpConfigTest extends TestCase
         $response->assertStatus(422)
             ->assertJson([
                 'success' => false,
-                'message' => 'Email delivery error: SMTP credentials (MAIL_USERNAME / MAIL_PASSWORD) are not configured.',
-            ]);
+                'message' => 'Unable to send verification email right now. Please try again shortly or verify via SMS.',
+            ])
+            ->assertJsonMissing(['mail_error']);
 
         Http::assertNothingSent();
     }
 
-    public function test_registration_otp_reports_smtp_exception_message_when_credentials_set(): void
+    public function test_registration_otp_hides_internal_smtp_exception_details_when_credentials_set(): void
     {
         Config::set('mail.default', 'smtp');
         Config::set('mail.mailers.smtp.username', 'test_api_key');
@@ -68,7 +69,9 @@ class MailjetSmtpConfigTest extends TestCase
         $response->assertStatus(422)
             ->assertJson([
                 'success' => false,
-                'message' => 'Failed to send verification email: 535 5.7.8 Authentication failed',
-            ]);
+                'message' => 'Unable to send verification email right now. Please try again shortly or verify via SMS.',
+            ])
+            ->assertJsonMissing(['mail_error']);
+        $this->assertStringNotContainsString('535 5.7.8', (string) $response->getContent());
     }
 }

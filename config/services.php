@@ -53,8 +53,17 @@ return [
     ],
 
     'recaptcha' => [
-        'site_key' => env('RECAPTCHA_SITE_KEY', '6LemLRwuAAAAAPYzrDdOn-na4zxddesHAzhUl_Fe'),
-        'secret_key' => env('RECAPTCHA_SECRET_KEY', '6LemLRwuAAAAAJh0oU5U_cUzPXw0Mo1lUxJGuiVc'),
+        'site_key' => env('RECAPTCHA_SITE_KEY'),
+        'secret_key' => env('RECAPTCHA_SECRET_KEY'),
+    ],
+
+    'groq' => [
+        'api_key' => env('GROQ_API_KEY'),
+    ],
+
+    'websocket' => [
+        'publish_url' => env('WS_PUBLISH_URL', 'http://127.0.0.1:8080/publish'),
+        'secret' => env('WS_PUBLISH_SECRET'),
     ],
 
 ];

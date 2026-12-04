@@ -3147,7 +3147,13 @@
         const imgEl = document.getElementById('previewModalImage');
         const frameEl = document.getElementById('previewModalFrame');
 
-        if (docTypeBadge) docTypeBadge.innerHTML = '<i class="fa-solid fa-tag me-1"></i> ' + (docType || 'Supporting Document');
+        if (docTypeBadge) {
+            docTypeBadge.textContent = '';
+            const tagIcon = document.createElement('i');
+            tagIcon.className = 'fa-solid fa-tag me-1';
+            docTypeBadge.appendChild(tagIcon);
+            docTypeBadge.appendChild(document.createTextNode(' ' + (docType || 'Supporting Document')));
+        }
         if (fileNameEl) fileNameEl.textContent = fileName || 'Attachment';
         if (downloadBtn) {
             const isAttachmentRoute = typeof url === 'string' && url.includes('/admin/requests/') && url.includes('/attachment/');
@@ -3307,10 +3313,20 @@
 
                 const elIdType = document.getElementById('modal-view-idtype-' + id);
                 if (elIdType) {
+                    elIdType.textContent = '';
                     if (reqData.id_type) {
-                        elIdType.innerHTML = '<span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-2 py-1 fw-semibold"><i class="fa-solid fa-id-card me-1"></i> ' + reqData.id_type + '</span>';
+                        const badgeSpan = document.createElement('span');
+                        badgeSpan.className = 'badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-2 py-1 fw-semibold';
+                        const idIcon = document.createElement('i');
+                        idIcon.className = 'fa-solid fa-id-card me-1';
+                        badgeSpan.appendChild(idIcon);
+                        badgeSpan.appendChild(document.createTextNode(' ' + String(reqData.id_type)));
+                        elIdType.appendChild(badgeSpan);
                     } else {
-                        elIdType.innerHTML = '<span class="text-muted">—</span>';
+                        const mutedSpan = document.createElement('span');
+                        mutedSpan.className = 'text-muted';
+                        mutedSpan.textContent = '—';
+                        elIdType.appendChild(mutedSpan);
                     }
                 }
 

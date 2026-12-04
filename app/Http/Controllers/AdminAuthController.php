@@ -40,14 +40,31 @@ class AdminAuthController extends Controller
         try {
             // Attempt to log in
             if (Auth::attempt($credentials, $request->boolean('remember'))) {
-                $request->session()->regenerate();
+                $user = Auth::user();
 
-                // THE FIX: Ignore capitalization
-                if (trim(strtolower((string) Auth::user()->role)) === 'admin') {
+                if (trim(strtolower((string) $user->role)) === 'admin') {
+                    if (trim(strtolower((string) $user->status)) !== 'active') {
+                        Auth::logout();
+                        $request->session()->invalidate();
+                        $request->session()->regenerateToken();
+
+                        return back()->withErrors([
+                            'email' => 'Your administrator account is inactive. Please contact a system administrator.',
+                        ])->onlyInput('email');
+                    }
+
+                    $request->session()->regenerate();
                     return redirect()->route('admin.dashboard');
                 }
 
-                return redirect()->route('resident.dashboard');
+                // Block non-administrator accounts from signing in through the Admin Portal
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return back()->withErrors([
+                    'email' => 'Access Denied. This portal is for administrators only.',
+                ])->onlyInput('email');
             }
         } catch (QueryException|\PDOException $e) {
             Log::error('Admin login database error: ' . $e->getMessage(), ['exception' => $e]);

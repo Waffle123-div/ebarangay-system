@@ -48,7 +48,8 @@
                     <form method="POST" action="{{ route('resident.forgot_password.reset.submit') }}"> 
                         @csrf
                         
-                        <input type="hidden" name="email" value="{{ session('verified_email') }}">
+                        <input type="hidden" name="email" value="{{ session('password_reset_verified_email') ?? session('verified_email') }}">
+                        <input type="hidden" name="reset_token" value="{{ session('password_reset_token') }}">
                         
                         <div class="mb-3 text-start">
                             <label class="form-label small fw-semibold text-muted mb-1">Change my password</label>

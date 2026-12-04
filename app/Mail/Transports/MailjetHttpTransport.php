@@ -166,3 +166,4 @@ class MailjetHttpTransport extends AbstractTransport
         return 'mailjet_http';
     }
 }
+

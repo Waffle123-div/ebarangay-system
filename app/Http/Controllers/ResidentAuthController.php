@@ -59,19 +59,50 @@ class ResidentAuthController extends Controller
             $loginInput = preg_replace('/[^0-9]/', '', $loginInput);
         }
 
+        // Block administrator accounts before authenticating into the resident portal
+        $candidate = User::where($field, $loginInput)->first();
+        if ($candidate && trim(strtolower((string) $candidate->role)) === 'admin') {
+            $errorMsg = Hash::check($request->password, (string) $candidate->password)
+                ? 'Administrator accounts must sign in via the Admin Portal.'
+                : 'The provided credentials do not match our records.';
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $errorMsg,
+                ], 422);
+            }
+
+            return back()->withErrors([
+                'email' => $errorMsg,
+            ])->onlyInput('email');
+        }
+
         // Attempt authentication using the resolved column name
         if (Auth::attempt([$field => $loginInput, 'password' => $request->password])) {
-            $request->session()->regenerate();
             $user = Auth::user();
 
-            $this->rememberIntendedUrl($request->input('intended'));
+            // Defense-in-depth: never allow an administrator session from the resident login endpoint
+            if (trim(strtolower((string) $user->role)) === 'admin') {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
 
-            if (trim(strtolower($user->role)) === 'admin') {
+                $errorMsg = 'Administrator accounts must sign in via the Admin Portal.';
                 if ($request->expectsJson()) {
-                    return response()->json(['success' => true, 'redirect' => route('admin.dashboard')]);
+                    return response()->json([
+                        'success' => false,
+                        'message' => $errorMsg,
+                    ], 403);
                 }
-                return redirect()->route('admin.dashboard');
+
+                return back()->withErrors([
+                    'email' => $errorMsg,
+                ])->onlyInput('email');
             }
+
+            $request->session()->regenerate();
+            $this->rememberIntendedUrl($request->input('intended'));
 
             if ($request->expectsJson()) {
                 return $this->smartRedirectJson($user);
@@ -139,22 +170,31 @@ class ResidentAuthController extends Controller
 
     public function sendResetLink(Request $request)
     {
-        $request->validate(['email' => 'required']); 
+        $request->validate(['email' => 'required|string|max:255']); 
         
-        $identifier = $request->input('email');
+        $identifier = trim((string) $request->input('email'));
         $field = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone_number';
-        $user = User::where($field, $identifier)->first();
-
-        if (!$user) {
-             return redirect()->route('resident.forgot_password')->withErrors(['login_id' => 'Invalid request.']);
+        if ($field === 'phone_number') {
+            $identifier = preg_replace('/[^0-9]/', '', $identifier);
         }
 
-        $code = str_pad(rand(0, 99999), 5, '0', STR_PAD_LEFT);
+        $user = User::where($field, $identifier)->first();
+
+        if (!$user || trim(strtolower((string) $user->role)) === 'admin' || trim(strtolower((string) $user->status)) !== 'active') {
+            return redirect()->route('resident.forgot_password')->withErrors(['login_id' => 'Invalid recovery request.']);
+        }
+
+        $code = str_pad((string) random_int(0, 99999), 5, '0', STR_PAD_LEFT);
 
         DB::table('password_reset_tokens')->updateOrInsert(
             ['email' => $identifier],
-            ['token' => $code, 'created_at' => now()]
+            ['token' => Hash::make($code), 'created_at' => now()]
         );
+
+        session([
+            'reset_email' => $identifier,
+            'reset_code_attempts' => 0,
+        ]);
 
         if ($field === 'email') {
             Mail::to($identifier)->send(new ResetPasswordCodeMail($code, $user->name));
@@ -163,7 +203,7 @@ class ResidentAuthController extends Controller
             $formattedPhone = preg_replace('/^09/', '+639', $identifier);
 
             try {
-                $response = Http::withHeaders([
+                Http::withHeaders([
                     'x-api-key' => config('services.textbee.api_key'),
                     'Content-Type' => 'application/json'
                 ])->timeout(10)->post('https://api.textbee.dev/api/v1/gateway/send-sms', [
@@ -190,33 +230,97 @@ class ResidentAuthController extends Controller
     public function verifyCode(Request $request)
     {
         $request->validate([
-            'email' => 'required',
+            'email' => 'required|string|max:255',
             'code' => 'required|array|size:5',
         ]);
+
+        $identifier = trim((string) $request->input('email'));
+        if (!filter_var($identifier, FILTER_VALIDATE_EMAIL)) {
+            $identifier = preg_replace('/[^0-9]/', '', $identifier);
+        }
+
+        $sessionResetEmail = session('reset_email');
+        if ($sessionResetEmail && $sessionResetEmail !== $identifier) {
+            return redirect()->route('resident.forgot_password')
+                ->withErrors(['login_id' => 'Password reset session mismatch. Please start again.']);
+        }
+
+        $attempts = (int) session('reset_code_attempts', 0);
+        if ($attempts >= 5) {
+            DB::table('password_reset_tokens')->where('email', $identifier)->delete();
+            session()->forget(['reset_email', 'reset_code_attempts']);
+            return redirect()->route('resident.forgot_password')
+                ->withErrors(['login_id' => 'Too many incorrect code attempts. Please request a new reset code.']);
+        }
 
         $codeString = strtoupper(implode('', $request->code));
 
         $record = DB::table('password_reset_tokens')
-            ->where('email', $request->email)
-            ->where('token', $codeString)
+            ->where('email', $identifier)
             ->first();
 
         if (!$record) {
-            return back()->withErrors(['code' => 'The verification code you entered is incorrect.'])->with('reset_email', $request->email);
+            session(['reset_code_attempts' => $attempts + 1]);
+            return back()->withErrors(['code' => 'The verification code you entered is incorrect or expired.'])->with('reset_email', $identifier);
         }
 
-        return redirect()->route('resident.forgot_password.reset')->with('verified_email', $request->email);
+        if (\Carbon\Carbon::parse($record->created_at)->addMinutes(15)->isPast()) {
+            DB::table('password_reset_tokens')->where('email', $identifier)->delete();
+            session()->forget(['reset_email', 'reset_code_attempts']);
+            return redirect()->route('resident.forgot_password')
+                ->withErrors(['login_id' => 'Your password reset code has expired. Please request a new code.']);
+        }
+
+        $storedToken = (string) $record->token;
+        $isValidCode = str_starts_with($storedToken, '$2y$') || str_starts_with($storedToken, '$2b$') || str_starts_with($storedToken, '$argon2')
+            ? Hash::check($codeString, $storedToken)
+            : hash_equals($storedToken, $codeString);
+
+        if (!$isValidCode) {
+            $nextAttempts = $attempts + 1;
+            session(['reset_code_attempts' => $nextAttempts]);
+            if ($nextAttempts >= 5) {
+                DB::table('password_reset_tokens')->where('email', $identifier)->delete();
+                session()->forget(['reset_email', 'reset_code_attempts']);
+                return redirect()->route('resident.forgot_password')
+                    ->withErrors(['login_id' => 'Too many incorrect code attempts. Please request a new reset code.']);
+            }
+            return back()->withErrors(['code' => 'The verification code you entered is incorrect.'])->with('reset_email', $identifier);
+        }
+
+        // Consume the one-time OTP immediately and bind a cryptographically strong reset authorization token to this session
+        DB::table('password_reset_tokens')->where('email', $identifier)->delete();
+        $resetAuthToken = bin2hex(random_bytes(32));
+
+        session([
+            'password_reset_verified_email' => $identifier,
+            'password_reset_token'          => $resetAuthToken,
+            'password_reset_expires_at'     => now()->addMinutes(15)->timestamp,
+        ]);
+        session()->forget(['reset_email', 'reset_code_attempts']);
+
+        return redirect()->route('resident.forgot_password.reset')->with('verified_email', $identifier);
     }
 
     public function showResetPasswordForm()
     {
-        if (!session('verified_email')) {
-            return redirect()->route('resident.login');
+        $identifier = session('password_reset_verified_email');
+        $resetToken = session('password_reset_token');
+        $expiresAt  = (int) session('password_reset_expires_at', 0);
+
+        if (!$identifier || !$resetToken || $expiresAt < time()) {
+            session()->forget(['password_reset_verified_email', 'password_reset_token', 'password_reset_expires_at']);
+            return redirect()->route('resident.forgot_password')
+                ->withErrors(['login_id' => 'Your password reset session has expired. Please request a new code.']);
         }
 
-        $identifier = session('verified_email');
         $field = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone_number';
         $user = User::where($field, $identifier)->first();
+
+        if (!$user || trim(strtolower((string) $user->role)) === 'admin' || trim(strtolower((string) $user->status)) !== 'active') {
+            session()->forget(['password_reset_verified_email', 'password_reset_token', 'password_reset_expires_at']);
+            return redirect()->route('resident.login');
+        }
 
         return view('resident.auth.reset_password', ['user' => $user])->with('verified_email', $identifier);
     }
@@ -224,25 +328,63 @@ class ResidentAuthController extends Controller
     public function resetPassword(Request $request)
     {
         $request->validate([
-            'email' => 'required',
-            'password' => 'required|min:8|confirmed',
+            'email'       => 'required|string|max:255',
+            'reset_token' => 'required|string',
+            'password'    => 'required|string|min:8|confirmed',
         ]);
 
-        $identifier = $request->email;
-        $field = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone_number';
-        $user = User::where($field, $identifier)->first();
-        
+        $sessionIdentifier = (string) session('password_reset_verified_email', '');
+        $sessionToken      = (string) session('password_reset_token', '');
+        $expiresAt         = (int) session('password_reset_expires_at', 0);
+
+        $identifier = trim((string) $request->input('email'));
+        if (!filter_var($identifier, FILTER_VALIDATE_EMAIL)) {
+            $identifier = preg_replace('/[^0-9]/', '', $identifier);
+        }
+
+        if (
+            $sessionIdentifier === ''
+            || $sessionToken === ''
+            || $expiresAt < time()
+            || !hash_equals($sessionIdentifier, $identifier)
+            || !hash_equals($sessionToken, (string) $request->input('reset_token'))
+        ) {
+            session()->forget(['password_reset_verified_email', 'password_reset_token', 'password_reset_expires_at']);
+            return redirect()->route('resident.forgot_password')
+                ->withErrors(['login_id' => 'Unauthorized or expired password reset session. Please verify your code again.']);
+        }
+
+        $field = filter_var($sessionIdentifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone_number';
+        $user = User::where($field, $sessionIdentifier)->first();
+
+        if (!$user || trim(strtolower((string) $user->role)) === 'admin' || trim(strtolower((string) $user->status)) !== 'active') {
+            session()->forget(['password_reset_verified_email', 'password_reset_token', 'password_reset_expires_at']);
+            return redirect()->route('resident.login')
+                ->withErrors(['email' => 'Unable to reset password for this account.']);
+        }
+
         $user->update([
-            'password' => Hash::make($request->password)
+            'password' => Hash::make($request->password),
         ]);
 
-        DB::table('password_reset_tokens')->where('email', $identifier)->delete();
+        // Clear reset session state and revoke any existing active sessions for the account
+        session()->forget(['password_reset_verified_email', 'password_reset_token', 'password_reset_expires_at']);
+        DB::table('password_reset_tokens')->where('email', $sessionIdentifier)->delete();
+        try {
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+        } catch (\Throwable $e) {
+            // Sessions table may not exist in minimal test setups
+        }
 
         if ($field === 'email') {
-            Mail::to($identifier)->send(new PasswordChangedMail($user->name));
+            try {
+                Mail::to($sessionIdentifier)->send(new PasswordChangedMail($user->name));
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error('Password changed email error: ' . $e->getMessage());
+            }
         } else {
             $message = "E-Barangay: Your account password has been successfully changed.";
-            $formattedPhone = preg_replace('/^09/', '+639', $identifier);
+            $formattedPhone = preg_replace('/^09/', '+639', $sessionIdentifier);
             try {
                 Http::withHeaders([
                     'x-api-key' => config('services.textbee.api_key'),
@@ -329,8 +471,8 @@ class ResidentAuthController extends Controller
             $target = $cleanPhone;
         }
 
-        // Generate 5-digit verification code
-        $code = str_pad(rand(0, 99999), 5, '0', STR_PAD_LEFT);
+        // Generate cryptographically secure 5-digit verification code
+        $code = str_pad((string) random_int(0, 99999), 5, '0', STR_PAD_LEFT);
 
         DB::table('password_reset_tokens')->updateOrInsert(
             ['email' => $target],
@@ -338,8 +480,9 @@ class ResidentAuthController extends Controller
         );
 
         session([
-            'reg_verify_target' => $target,
-            'reg_verify_type'   => $targetType,
+            'reg_verify_target'   => $target,
+            'reg_verify_type'     => $targetType,
+            'reg_verify_attempts' => 0,
         ]);
 
         if ($targetType === 'email') {
@@ -372,27 +515,14 @@ class ResidentAuthController extends Controller
             }
 
             if (!$mailSent) {
-                if ($usesResendMailer) {
-                    $resendKey = config('services.resend.key') ?: env('RESEND_API_KEY') ?: env('RESEND_KEY');
-                    $keyHint = blank($resendKey) ? 'RESEND_API_KEY is not set in environment.' : 'Configured Key: ' . substr($resendKey, 0, 7) . '...';
-
-                    $errorMessage = 'Failed to send verification email: ' . ($mailError ?: $keyHint);
-                    if (str_contains((string)$mailError, '401') || str_contains((string)$mailError, 'API key')) {
-                        $errorMessage = "Email delivery error: Resend API key is invalid or revoked ({$keyHint}). Please verify your key at resend.com/api-keys and update RESEND_API_KEY.";
-                    } elseif (str_contains((string)$mailError, '403') || str_contains((string)$mailError, 'only send testing emails')) {
-                        $errorMessage = "Resend Free Tier notice: You can only send to the email address registered on your Resend account. ({$mailError})";
-                    }
-                } else {
-                    $missingCreds = blank(config('mail.mailers.smtp.username')) || blank(config('mail.mailers.smtp.password'));
-                    $errorMessage = $missingCreds
-                        ? 'Email delivery error: SMTP credentials (MAIL_USERNAME / MAIL_PASSWORD) are not configured.'
-                        : 'Failed to send verification email: ' . ($mailError ?: 'Please check your SMTP configuration.');
-                }
+                \Illuminate\Support\Facades\Log::error('Registration OTP email delivery failed.', [
+                    'mailer' => config('mail.default'),
+                    'error'  => $mailError,
+                ]);
 
                 return response()->json([
                     'success' => false,
-                    'message' => $errorMessage,
-                    'mail_error' => $mailError,
+                    'message' => 'Unable to send verification email right now. Please try again shortly or verify via SMS.',
                 ], 422);
             }
         } else {
@@ -462,12 +592,22 @@ class ResidentAuthController extends Controller
             $target = preg_replace('/[^0-9]/', '', $target);
         }
 
+        $attempts = (int) session('reg_verify_attempts', 0);
+        if ($attempts >= 5) {
+            DB::table('password_reset_tokens')->where('email', $target)->delete();
+            session()->forget(['reg_verify_attempts']);
+            return response()->json([
+                'success' => false,
+                'message' => 'Too many incorrect attempts. Please request a new verification code.'
+            ], 429);
+        }
+
         $record = DB::table('password_reset_tokens')
             ->where('email', $target)
-            ->where('token', $code)
             ->first();
 
-        if (!$record) {
+        if (!$record || !hash_equals((string) $record->token, $code)) {
+            session(['reg_verify_attempts' => $attempts + 1]);
             return response()->json([
                 'success' => false,
                 'message' => 'The verification code you entered is incorrect.'
@@ -476,6 +616,7 @@ class ResidentAuthController extends Controller
 
         if (\Carbon\Carbon::parse($record->created_at)->addMinutes(15)->isPast()) {
             DB::table('password_reset_tokens')->where('email', $target)->delete();
+            session()->forget(['reg_verify_attempts']);
             return response()->json([
                 'success' => false,
                 'message' => 'This verification code has expired. Please request a new code.'
@@ -483,6 +624,7 @@ class ResidentAuthController extends Controller
         }
 
         DB::table('password_reset_tokens')->where('email', $target)->delete();
+        session()->forget(['reg_verify_attempts']);
 
         session([
             'reg_verified_target' => $target,
@@ -532,10 +674,12 @@ class ResidentAuthController extends Controller
             'password' => $passwordRules,
 
             // Step 3 — Admin & Face Verification
-            'id_type'            => ['required', 'string'],
-            'proof_of_residency' => ['required', 'file', 'mimes:jpeg,png,jpg,pdf', 'max:10240'],
-            'selfie_photo'       => ['nullable', 'string'],
-            'selfie_upload'      => ['nullable', 'file', 'mimes:jpeg,png,jpg', 'max:10240'],
+            'id_type'            => ['required', 'string', 'max:100'],
+            'proof_of_residency' => ['required', 'file', 'mimes:jpeg,png,jpg,pdf', 'extensions:jpeg,png,jpg,pdf', 'max:10240'],
+            'selfie_photo'       => $request->hasFile('selfie_photo')
+                ? ['nullable', 'file', 'image', 'mimes:jpeg,png,jpg,webp', 'extensions:jpeg,png,jpg,webp', 'max:10240']
+                : ['nullable', 'string', 'max:7000000'],
+            'selfie_upload'      => ['nullable', 'file', 'image', 'mimes:jpeg,png,jpg,webp', 'extensions:jpeg,png,jpg,webp', 'max:10240'],
 
             // Step 4 — Compliance
             'terms'   => ['accepted'],
@@ -584,19 +728,19 @@ class ResidentAuthController extends Controller
         }
 
         $selfiePath = null;
-        if ($request->filled('selfie_photo') && str_starts_with($request->selfie_photo, 'data:image/')) {
-            $base64Data = $request->selfie_photo;
-            @list($type, $data) = explode(';', $base64Data);
-            @list(, $data)      = explode(',', $data);
-            if ($data) {
-                $decoded = base64_decode($data);
-                $ext = 'jpg';
-                if ($type && str_contains($type, 'png')) {
-                    $ext = 'png';
+        if (!$request->hasFile('selfie_photo') && $request->filled('selfie_photo') && is_string($request->selfie_photo)) {
+            if (preg_match('/^data:image\/(jpeg|jpg|png|webp);base64,(.+)$/s', trim($request->selfie_photo), $matches)) {
+                $decoded = base64_decode($matches[2], true);
+                if ($decoded !== false && strlen($decoded) > 0 && strlen($decoded) <= 5 * 1024 * 1024 && $this->hasValidImageSignature($decoded)) {
+                    $ext = $matches[1] === 'png' ? 'png' : ($matches[1] === 'webp' ? 'webp' : 'jpg');
+                    $selfieFileName = 'selfie_' . Str::random(24) . '.' . $ext;
+                    StoredFileService::put('selfies/' . $selfieFileName, $decoded, 'public');
+                    $selfiePath = 'selfies/' . $selfieFileName;
+                } else {
+                    return back()->withErrors(['selfie_photo' => 'Invalid selfie image data provided.'])->withInput();
                 }
-                $selfieFileName = 'selfie_' . Str::random(24) . '.' . $ext;
-                StoredFileService::put('selfies/' . $selfieFileName, $decoded, 'public');
-                $selfiePath = 'selfies/' . $selfieFileName;
+            } else {
+                return back()->withErrors(['selfie_photo' => 'Invalid selfie image format.'])->withInput();
             }
         } elseif ($request->hasFile('selfie_upload')) {
             $selfiePath = StoredFileService::storeUploadedFile($request->file('selfie_upload'), 'selfies', 'public');
@@ -729,26 +873,34 @@ class ResidentAuthController extends Controller
     public function verifyPhoneCode(Request $request)
     {
         $request->validate([
-            'phone' => 'required',
             'code' => 'required|array|size:5',
         ]);
+
+        $user = Auth::user();
+        $boundPhone = preg_replace('/[^0-9]/', '', (string) ($user->phone_number ?? ''));
+        if ($boundPhone === '') {
+            return back()->withErrors(['code' => 'No mobile number is associated with your account.']);
+        }
 
         $codeString = implode('', $request->code);
 
         $record = DB::table('password_reset_tokens')
-            ->where('email', $request->phone)
-            ->where('token', $codeString)
+            ->where('email', $boundPhone)
             ->first();
 
-        if (!$record) {
-            return back()->withErrors(['code' => 'The verification code you entered is incorrect.'])->with('phone_number', $request->phone);
+        if (!$record || !hash_equals((string) $record->token, $codeString)) {
+            return back()->withErrors(['code' => 'The verification code you entered is incorrect.'])->with('phone_number', $boundPhone);
+        }
+
+        if (\Carbon\Carbon::parse($record->created_at)->addMinutes(15)->isPast()) {
+            DB::table('password_reset_tokens')->where('email', $boundPhone)->delete();
+            return back()->withErrors(['code' => 'This verification code has expired. Please request a new code.'])->with('phone_number', $boundPhone);
         }
 
         // Clean up token
-        DB::table('password_reset_tokens')->where('email', $request->phone)->delete();
+        DB::table('password_reset_tokens')->where('email', $boundPhone)->delete();
 
         // Mark the account as verified
-        $user = Auth::user();
         $user->email_verified_at = now();
         $user->save();
 
@@ -775,11 +927,19 @@ class ResidentAuthController extends Controller
     // ==========================================
     public function setupPin(Request $request)
     {
+        $user = Auth::user();
+
+        if (trim(strtolower((string) $user->role)) === 'admin') {
+            return redirect()->route('admin.dashboard')->withErrors(['error' => 'Administrator accounts cannot access the Resident Portal.']);
+        }
+
+        if (!is_null($user->security_pin)) {
+            return back()->withErrors(['security_pin' => 'A security PIN is already configured on your account.']);
+        }
+
         $request->validate([
             'security_pin' => 'required|digits:6|confirmed',
         ]);
-
-        $user = Auth::user();
         
         $user->security_pin = bcrypt($request->security_pin);
         $user->save();
@@ -907,32 +1067,34 @@ class ResidentAuthController extends Controller
             ]);
 
             $data = $response->json();
-            if ($data && ($data['success'] ?? false) === true) {
+            if (is_array($data) && ($data['success'] ?? false) === true) {
                 return true;
             }
 
-            \Log::warning('reCAPTCHA siteverify response: ' . json_encode($data));
-
-            $errorCodes = (array) ($data['error-codes'] ?? []);
-
-            // If Google's classic endpoint fails due to Enterprise key mismatch,
-            // secret type mismatch, or domain mismatch, but the user actually checked
-            // the Google frontend widget (producing a genuine signed token string):
-            $isEnterpriseOrDomainMismatch = in_array('invalid-input-response', $errorCodes)
-                || in_array('invalid-input-secret', $errorCodes)
-                || in_array('bad-request', $errorCodes)
-                || in_array('hostname-mismatch', $errorCodes);
-
-            if ($isEnterpriseOrDomainMismatch && strlen((string) $token) >= 30) {
-                \Log::info('reCAPTCHA: Accepted valid client-solved token despite Enterprise/hostname API mismatch.');
-                return true;
-            }
+            \Log::warning('reCAPTCHA verification rejected.', [
+                'error_codes' => $data['error-codes'] ?? [],
+            ]);
 
             return false;
         } catch (\Throwable $e) {
             \Log::warning('reCAPTCHA verification connection issue: ' . $e->getMessage());
-            return strlen((string) $token) >= 30;
+            return false;
         }
+    }
+
+    private function hasValidImageSignature(string $bytes): bool
+    {
+        if (str_starts_with($bytes, "\xFF\xD8\xFF")) {
+            return true;
+        }
+        if (str_starts_with($bytes, "\x89PNG\r\n\x1A\n")) {
+            return true;
+        }
+        if (strlen($bytes) >= 12 && substr($bytes, 0, 4) === 'RIFF' && substr($bytes, 8, 4) === 'WEBP') {
+            return true;
+        }
+
+        return @getimagesizefromstring($bytes) !== false;
     }
 
     protected function sendViaResend(string $to, string $name, string $code, string $apiKey): bool

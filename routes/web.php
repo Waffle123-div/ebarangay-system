@@ -66,8 +66,8 @@ Route::get('auth/google/callback', [GoogleController::class, 'handleGoogleCallba
 // ==========================================
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/login', [AdminAuthController::class, 'showLoginForm'])->name('login');
-    Route::post('/login', [AdminAuthController::class, 'login'])->name('login.submit');
-    Route::match(['get', 'post'], '/logout', [AdminAuthController::class, 'logout'])->name('logout');
+    Route::post('/login', [AdminAuthController::class, 'login'])->middleware('throttle:10,1')->name('login.submit');
+    Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
 });
 
 // ==========================================
@@ -184,7 +184,7 @@ Route::middleware('auth')->group(function () {
 
     // Phone Verification Routes
     Route::get('/phone/verify', [ResidentAuthController::class, 'showVerifyPhoneForm'])->name('verify_phone.notice');
-    Route::post('/phone/verify', [ResidentAuthController::class, 'verifyPhoneCode'])->name('verify_phone.submit');
+    Route::post('/phone/verify', [ResidentAuthController::class, 'verifyPhoneCode'])->middleware('throttle:10,1')->name('verify_phone.submit');
 });
 
 // 2. Verification link from email
@@ -197,17 +197,22 @@ Route::get('/email/verify/{id}/{hash}', function ($id, $hash, Request $request) 
         abort(403, 'Invalid or expired verification link.');
     }
 
+    $normalizedStatus = trim(strtolower((string) $user->status));
+
+    // Do not auto-login revoked, rejected, deactivated, or inactive accounts
+    if (in_array($normalizedStatus, ['rejected', 'deactivated', 'inactive'], true)) {
+        return redirect()->route('resident.login')
+            ->withErrors(['email' => 'Your account is not eligible for login. Please contact the barangay office.']);
+    }
+
     // Mark email as verified in database
     if (!$user->hasVerifiedEmail()) {
         $user->markEmailAsVerified();
         event(new Verified($user));
     }
 
-    // Automatically log user in
-    Auth::login($user);
-
     // Route based on user status
-    if ($user->status === 'incomplete') {
+    if ($normalizedStatus === 'incomplete') {
         if ($user->proof_of_residency) {
             $user->update(['status' => 'pending_approval']);
 
@@ -217,17 +222,31 @@ Route::get('/email/verify/{id}/{hash}', function ($id, $hash, Request $request) 
                 $admin->notify(new \App\Notifications\NewUserRegistrationNotification($user));
             }
 
-            Auth::logout();
             $notifyMethod = empty($user->email) ? 'phone' : 'email';
             return redirect(route('resident.pending') . '?notify=' . $notifyMethod);
         }
 
+        Auth::login($user);
+        $request->session()->regenerate();
         return redirect()->route('register.complete');
     }
 
-    return redirect()->route('resident.dashboard'); 
+    if ($normalizedStatus === 'pending_approval') {
+        return redirect()->route('resident.pending');
+    }
+
+    if ($normalizedStatus === 'active') {
+        if (trim(strtolower((string) $user->role)) === 'admin') {
+            return redirect()->route('admin.login');
+        }
+        Auth::login($user);
+        $request->session()->regenerate();
+        return redirect()->route('resident.dashboard');
+    }
+
+    return redirect()->route('resident.login');
     
-})->middleware(['signed'])->name('verification.verify');
+})->middleware(['signed', 'throttle:10,1'])->name('verification.verify');
 
 
 // ==========================================
@@ -238,26 +257,26 @@ Route::prefix('resident')->name('resident.')->group(function () {
     // Guest routes
     Route::middleware('guest')->group(function () {
         Route::get('/login', [ResidentAuthController::class, 'showLoginForm'])->name('login');
-        Route::post('/login', [ResidentAuthController::class, 'login'])->name('login.submit');
+        Route::post('/login', [ResidentAuthController::class, 'login'])->middleware('throttle:10,1')->name('login.submit');
         Route::get('/forgot-password', [ResidentAuthController::class, 'showForgotPasswordForm'])->name('forgot_password');
-        Route::post('/forgot-password/search', [ResidentAuthController::class, 'searchAccount'])->name('forgot_password.search');
-        Route::post('/forgot-password/send', [ResidentAuthController::class, 'sendResetLink'])->name('forgot_password.send');
+        Route::post('/forgot-password/search', [ResidentAuthController::class, 'searchAccount'])->middleware('throttle:10,1')->name('forgot_password.search');
+        Route::post('/forgot-password/send', [ResidentAuthController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('forgot_password.send');
         
         Route::get('/forgot-password/verify', [ResidentAuthController::class, 'showVerifyCodeForm'])->name('forgot_password.verify');
-        Route::post('/forgot-password/verify', [ResidentAuthController::class, 'verifyCode'])->name('forgot_password.verify.submit');
+        Route::post('/forgot-password/verify', [ResidentAuthController::class, 'verifyCode'])->middleware('throttle:10,1')->name('forgot_password.verify.submit');
         Route::get('/forgot-password/reset', [ResidentAuthController::class, 'showResetPasswordForm'])->name('forgot_password.reset');
-        Route::post('/forgot-password/reset', [ResidentAuthController::class, 'resetPassword'])->name('forgot_password.reset.submit');
+        Route::post('/forgot-password/reset', [ResidentAuthController::class, 'resetPassword'])->middleware('throttle:5,1')->name('forgot_password.reset.submit');
         Route::get('/forgot-password/success', [ResidentAuthController::class, 'showResetSuccess'])->name('forgot_password.success');
     });
 
     // Registration routes
     Route::get('/register', [ResidentAuthController::class, 'showRegisterForm'])->name('register');
-    Route::post('/register', [ResidentAuthController::class, 'register'])->name('register.submit');
-    Route::post('/register/send-otp', [ResidentAuthController::class, 'sendRegistrationOtp'])->name('register.send_otp');
-    Route::post('/register/verify-otp', [ResidentAuthController::class, 'verifyRegistrationOtp'])->name('register.verify_otp');
+    Route::post('/register', [ResidentAuthController::class, 'register'])->middleware('throttle:10,1')->name('register.submit');
+    Route::post('/register/send-otp', [ResidentAuthController::class, 'sendRegistrationOtp'])->middleware('throttle:5,1')->name('register.send_otp');
+    Route::post('/register/verify-otp', [ResidentAuthController::class, 'verifyRegistrationOtp'])->middleware('throttle:10,1')->name('register.verify_otp');
 
     // Logout route
-    Route::match(['get', 'post'], '/logout', [ResidentAuthController::class, 'logout'])->name('logout');
+    Route::post('/logout', [ResidentAuthController::class, 'logout'])->name('logout');
 
 });
 
@@ -303,7 +322,7 @@ Route::prefix('resident')->name('resident.')->middleware(['auth', 'verified', 'r
 
     // Session lock routes
     Route::post('/session/lock', [ResidentAuthController::class, 'lockSession'])->name('session.lock');
-    Route::post('/session/unlock', [ResidentAuthController::class, 'unlockSession'])->name('session.unlock');
+    Route::post('/session/unlock', [ResidentAuthController::class, 'unlockSession'])->middleware('throttle:10,1')->name('session.unlock');
 
     // Resident Notifications
     Route::get('/notifications', [ResidentDashboardController::class, 'getNotifications'])->name('notifications.get');
@@ -323,8 +342,8 @@ Route::prefix('resident')->name('resident.')->middleware(['auth', 'verified', 'r
     Route::get('/settings/file/{type}/{filename?}', [ResidentSettingsController::class, 'showFile'])
         ->whereIn('type', ['profile_picture', 'id_photo'])
         ->name('settings.file');
-    Route::post('/settings/send-otp', [ResidentSettingsController::class, 'sendOtp'])->name('settings.send_otp');
-    Route::post('/settings/verify-otp', [ResidentSettingsController::class, 'verifyOtp'])->name('settings.verify_otp');
+    Route::post('/settings/send-otp', [ResidentSettingsController::class, 'sendOtp'])->middleware('throttle:5,1')->name('settings.send_otp');
+    Route::post('/settings/verify-otp', [ResidentSettingsController::class, 'verifyOtp'])->middleware('throttle:10,1')->name('settings.verify_otp');
     Route::post('/settings/profile', [ResidentSettingsController::class, 'updateProfile'])->name('settings.profile');
     Route::post('/settings/account', [ResidentSettingsController::class, 'updateAccount'])->name('settings.account');
     Route::post('/settings/password', [ResidentSettingsController::class, 'updatePassword'])->name('settings.password');
@@ -341,4 +360,4 @@ Route::prefix('resident')->name('resident.')->middleware(['auth', 'verified', 'r
 Route::get('/receipt/{id}', [ResidentDashboardController::class, 'viewReceipt'])->name('receipt.view')->middleware(['auth', 'verified', 'require.pin']);
 Route::get('/receipt/{id}/download', [ResidentDashboardController::class, 'downloadReceipt'])->name('receipt.download')->middleware(['auth', 'verified', 'require.pin']);
 
-Route::post('/chatbot/message', [ChatbotController::class, 'handleChat'])->name('chatbot.message');
+Route::post('/chatbot/message', [ChatbotController::class, 'handleChat'])->middleware('throttle:20,1')->name('chatbot.message');

@@ -147,6 +147,31 @@ class ResidentDashboardController extends Controller
             return redirect()->route('resident.pending');
         }
 
+        // Validate request fields and strictly restrict uploaded supporting documents
+        $request->validate([
+            'first_name'      => ['nullable', 'string', 'max:255'],
+            'last_name'       => ['nullable', 'string', 'max:255'],
+            'middle_initial'  => ['nullable', 'string', 'max:10'],
+            'full_name'       => ['nullable', 'string', 'max:255'],
+            'age'             => ['nullable', 'integer', 'min:0', 'max:150'],
+            'contact_number'  => ['nullable', 'string', 'max:30'],
+            'email'           => ['nullable', 'email', 'max:255'],
+            'resident_email'  => ['nullable', 'email', 'max:255'],
+            'purok'           => ['nullable', 'string', 'max:255'],
+            'street'          => ['nullable', 'string', 'max:255'],
+            'address'         => ['nullable', 'string', 'max:500'],
+            'city'            => ['nullable', 'string', 'max:255'],
+            'document_type'   => ['nullable', 'string', 'max:255'],
+            'documents_json'  => ['nullable', 'string', 'max:10000'],
+            'documents'       => ['nullable', 'array', 'max:10'],
+            'purpose'         => ['nullable', 'string', 'max:2000'],
+            'urgency'         => ['nullable', 'string', 'in:Normal,Urgent'],
+            'id_type'         => ['nullable', 'string', 'max:100'],
+            'attachment_meta' => ['nullable', 'string', 'max:10000'],
+            'attachments'     => ['nullable', 'array', 'max:10'],
+            'attachments.*'   => ['file', 'mimes:jpeg,png,jpg,pdf,webp', 'extensions:jpeg,png,jpg,pdf,webp', 'max:10240'],
+        ]);
+
         $newRequest = new DocumentRequest();
         do {
             $trackingNumber = 'REQ-' . date('Y') . '-' . str_pad(mt_rand(1, 99999), 5, '0', STR_PAD_LEFT);

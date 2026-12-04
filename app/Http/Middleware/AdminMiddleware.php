@@ -10,10 +10,26 @@ class AdminMiddleware
 {
     public function handle(Request $request, Closure $next): Response
     {
-        // Added trim() to ignore accidental spaces in the database, 
-        // and strtolower() to ignore capitalization
-        if (auth()->check() && trim(strtolower(auth()->user()->role)) !== 'admin') {
+        if (!auth()->check()) {
+            return redirect()->route('admin.login');
+        }
+
+        $user = auth()->user();
+
+        // Ignore accidental spaces and capitalization in role check
+        if (trim(strtolower((string) $user->role)) !== 'admin') {
             return redirect()->route('resident.dashboard')->withErrors(['error' => 'Access Denied. Admins only.']);
+        }
+
+        // Enforce active status for administrator accounts
+        if (trim(strtolower((string) $user->status)) !== 'active') {
+            auth()->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('admin.login')->withErrors([
+                'email' => 'Your administrator account is inactive. Please contact a system administrator.',
+            ]);
         }
 
         return $next($request);

@@ -12,8 +12,8 @@ class SmsController extends Controller
     // 2. Paste the entire function inside the class
     public function testEBarangaySms()
     {
-        $apiKey = env('TEXTBEE_API_KEY');
-        $deviceId = '6ab282bf9c363efd11d663cf'; 
+        $apiKey = config('services.textbee.api_key');
+        $deviceId = config('services.textbee.device_id');
 
         $response = Http::withHeaders([
             'x-api-key' => $apiKey,

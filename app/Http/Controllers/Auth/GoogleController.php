@@ -26,11 +26,11 @@ class GoogleController extends Controller
     }
 
     // 2. Handle the return from Google
-    public function handleGoogleCallback()
+    public function handleGoogleCallback(Request $request)
     {
         try {
-            // Stateless() prevents session mismatch crashes on cold starts
-            $googleUser = Socialite::driver('google')->stateless()->user();
+            // Enforce OAuth state CSRF validation
+            $googleUser = Socialite::driver('google')->user();
             
             // Check if a user with this Google ID or Email already exists
             $user = User::where('google_id', $googleUser->id)
@@ -38,6 +38,12 @@ class GoogleController extends Controller
                         ->first();
 
             if ($user) {
+                // Prevent auto-linking or logging into Administrator accounts via resident Google OAuth
+                if (trim(strtolower((string) $user->role)) === 'admin') {
+                    return redirect()->route('resident.login')
+                        ->withErrors(['email' => 'Administrator accounts must sign in via the Admin Portal.']);
+                }
+
                 // If they previously registered manually but are now using Google, link their Google ID
                 if (!$user->google_id) {
                     $user->update(['google_id' => $googleUser->id]);
@@ -48,6 +54,7 @@ class GoogleController extends Controller
                 // ==========================================
                 if (trim(strtolower($user->status)) === 'active') {
                     Auth::login($user);
+                    $request->session()->regenerate();
                     return redirect()->intended(route('resident.dashboard'));
 
                 } elseif (trim(strtolower($user->status)) === 'pending_approval') {
@@ -96,9 +103,10 @@ class GoogleController extends Controller
                 return redirect()->route('resident.register')->with('via_google', true);
             }
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Google OAuth callback failed: ' . $e->getMessage());
             return redirect()->route('resident.login')
-                ->withErrors(['email' => 'System Error: ' . $e->getMessage()]);
+                ->withErrors(['email' => 'Unable to complete Google sign-in. Please try again.']);
         }
     }
 }

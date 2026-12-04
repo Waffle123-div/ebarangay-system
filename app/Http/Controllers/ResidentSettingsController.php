@@ -103,15 +103,17 @@ class ResidentSettingsController extends Controller
         $user = Auth::user();
         $channel = $request->input('channel', 'email');
 
-        // Generate 5-digit random OTP
-        $otpCode = (string) rand(10000, 99999);
+        // Generate cryptographically secure 5-digit OTP
+        $otpCode = (string) random_int(10000, 99999);
 
-        // Store OTP in session (valid for 10 minutes)
+        // Store hashed OTP in session (valid for 10 minutes, max 5 verification attempts)
         session([
-            'settings_otp_code'       => $otpCode,
+            'settings_otp_hash'       => Hash::make($otpCode),
             'settings_otp_expires_at' => now()->addMinutes(10),
             'settings_otp_channel'    => $channel,
+            'settings_otp_attempts'   => 0,
         ]);
+        session()->forget(['settings_otp_code', 'settings_otp_verified', 'settings_otp_verified_at']);
 
         if ($channel === 'email') {
             if (!$user->email) {
@@ -120,9 +122,6 @@ class ResidentSettingsController extends Controller
                     'message' => 'No email address registered on your account.',
                 ], 400);
             }
-
-            // Log code to storage/logs/laravel.log for easy testing on localhost
-            Log::info("Settings Security OTP Email for {$user->email}: {$otpCode}");
 
             // Send email
             try {
@@ -143,9 +142,6 @@ class ResidentSettingsController extends Controller
                     'message' => 'No mobile number registered on your account.',
                 ], 400);
             }
-
-            // Log code to storage/logs/laravel.log for easy testing on localhost
-            Log::info("Settings Security OTP SMS for {$user->phone_number}: {$otpCode}");
 
             $message = "E-Barangay: {$otpCode} is your security verification code. Valid for 10 minutes.";
             $formattedPhone = preg_replace('/^09/', '+639', $user->phone_number);
@@ -184,32 +180,56 @@ class ResidentSettingsController extends Controller
     // ==========================================
     public function verifyOtp(Request $request)
     {
-        $inputCode   = trim($request->input('code'));
-        $sessionCode = session('settings_otp_code');
+        $inputCode   = trim((string) $request->input('code', ''));
+        $sessionHash = session('settings_otp_hash');
         $expiresAt   = session('settings_otp_expires_at');
+        $attempts    = (int) session('settings_otp_attempts', 0);
 
-        if (!$sessionCode || !$expiresAt || now()->greaterThan($expiresAt)) {
+        if (!$sessionHash || !$expiresAt || now()->greaterThan($expiresAt)) {
+            session()->forget(['settings_otp_hash', 'settings_otp_expires_at', 'settings_otp_attempts']);
             return response()->json([
                 'success' => false,
                 'message' => 'The verification code has expired. Please request a new one.',
             ], 400);
         }
 
-        if ((string) $inputCode !== (string) $sessionCode) {
+        if ($attempts >= 5) {
+            session()->forget(['settings_otp_hash', 'settings_otp_expires_at', 'settings_otp_attempts']);
+            return response()->json([
+                'success' => false,
+                'message' => 'Too many incorrect attempts. Please request a new verification code.',
+            ], 429);
+        }
+
+        if ($inputCode === '' || !Hash::check($inputCode, (string) $sessionHash)) {
+            session(['settings_otp_attempts' => $attempts + 1]);
             return response()->json([
                 'success' => false,
                 'message' => 'Incorrect verification code. Please check and try again.',
             ], 400);
         }
 
-        // Authorize action in session
-        session(['settings_otp_verified' => true]);
-        session()->forget(['settings_otp_code', 'settings_otp_expires_at']);
+        // Authorize action in session (short-lived server-side verification flag)
+        session([
+            'settings_otp_verified'    => true,
+            'settings_otp_verified_at' => now()->timestamp,
+        ]);
+        session()->forget(['settings_otp_hash', 'settings_otp_code', 'settings_otp_expires_at', 'settings_otp_attempts']);
 
         return response()->json([
             'success' => true,
             'message' => 'Security verification successful.',
         ]);
+    }
+
+    private function hasFreshSettingsOtp(): bool
+    {
+        if (session('settings_otp_verified') !== true) {
+            return false;
+        }
+
+        $verifiedAt = (int) session('settings_otp_verified_at', 0);
+        return $verifiedAt > 0 && (time() - $verifiedAt) <= 900;
     }
 
     // ==========================================
@@ -348,6 +368,12 @@ class ResidentSettingsController extends Controller
     {
         if ($bounce = $this->bouncer()) return $bounce;
 
+        if (!$this->hasFreshSettingsOtp()) {
+            return back()
+                ->withErrors(['otp' => 'Please complete OTP verification before changing your password.'])
+                ->with('active_tab', 'account');
+        }
+
         $request->validate([
             'current_password' => 'required',
             'password'         => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()],
@@ -363,8 +389,8 @@ class ResidentSettingsController extends Controller
 
         $user->update(['password' => Hash::make($request->password)]);
         
-        // Clear OTP authorization flag
-        session()->forget('settings_otp_verified');
+        // Clear OTP authorization flags
+        session()->forget(['settings_otp_verified', 'settings_otp_verified_at']);
 
         $this->logActivity('Password Changed', 'Account password was successfully changed.');
 
@@ -399,9 +425,15 @@ class ResidentSettingsController extends Controller
     {
         if ($bounce = $this->bouncer()) return $bounce;
 
+        if (!$this->hasFreshSettingsOtp()) {
+            return back()
+                ->withErrors(['otp' => 'Please complete OTP verification before uploading or replacing your valid ID.'])
+                ->with('active_tab', 'ids');
+        }
+
         $request->validate([
             'id_type'       => 'required|string|in:National ID,Driver\'s License,Passport,PhilHealth,UMID,Voter\'s ID',
-            'id_photo'      => 'required|image|mimes:jpg,jpeg,png,webp,pdf|max:5120',
+            'id_photo'      => 'required|file|mimes:jpg,jpeg,png,webp,pdf|extensions:jpg,jpeg,png,webp,pdf|max:5120',
             'id_expiry_date'=> 'nullable|date|after:today',
         ]);
 
@@ -422,8 +454,8 @@ class ResidentSettingsController extends Controller
             'id_verified_at'=> null, // Reset verification when a new ID is uploaded
         ]);
 
-        // Clear OTP authorization flag
-        session()->forget('settings_otp_verified');
+        // Clear OTP authorization flags
+        session()->forget(['settings_otp_verified', 'settings_otp_verified_at']);
 
         $this->logActivity('ID Uploaded', "Uploaded {$request->id_type} as valid ID.");
 
@@ -474,6 +506,13 @@ class ResidentSettingsController extends Controller
         }
 
         $this->logActivity('Logout All Devices', 'All sessions including current device were terminated.');
+
+        // Delete every persisted session for this user across all devices
+        try {
+            DB::table('sessions')->where('user_id', Auth::id())->delete();
+        } catch (\Throwable $e) {
+            // Sessions table may not exist in some environments
+        }
 
         // Flush and regenerate
         Auth::logout();

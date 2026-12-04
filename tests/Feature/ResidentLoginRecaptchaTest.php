@@ -53,7 +53,7 @@ class ResidentLoginRecaptchaTest extends TestCase
         $response->assertSessionDoesntHaveErrors(['g-recaptcha-response']);
     }
 
-    public function test_resident_login_validation_passes_when_enterprise_token_submitted(): void
+    public function test_resident_login_validation_rejects_invalid_recaptcha_token_without_bypass(): void
     {
         Config::set('services.recaptcha.secret_key', 'test_secret_key');
 
@@ -70,7 +70,24 @@ class ResidentLoginRecaptchaTest extends TestCase
             'g-recaptcha-response' => str_repeat('A', 50),
         ]);
 
-        $response->assertSessionDoesntHaveErrors(['g-recaptcha-response']);
+        $response->assertSessionHasErrors(['g-recaptcha-response']);
+    }
+
+    public function test_resident_login_validation_fails_closed_when_recaptcha_api_errors(): void
+    {
+        Config::set('services.recaptcha.secret_key', 'test_secret_key');
+
+        Http::fake([
+            'https://www.google.com/recaptcha/api/siteverify' => fn () => throw new \RuntimeException('Network unreachable'),
+        ]);
+
+        $response = $this->post(route('resident.login.submit'), [
+            'email' => 'nonexistent@example.com',
+            'password' => 'wrongpass',
+            'g-recaptcha-response' => str_repeat('B', 50),
+        ]);
+
+        $response->assertSessionHasErrors(['g-recaptcha-response']);
     }
 }
 

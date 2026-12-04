@@ -272,7 +272,7 @@ class StoredFileService
                         return Storage::disk($disk)->response(
                             $candidate,
                             $download ? $targetFilename : null,
-                            [],
+                            ['X-Content-Type-Options' => 'nosniff'],
                             $disposition
                         );
                     }
@@ -295,8 +295,11 @@ class StoredFileService
         foreach (array_values(array_unique($directPaths)) as $directPath) {
             if (is_file($directPath)) {
                 return $download
-                    ? response()->download($directPath, $targetFilename)
-                    : response()->file($directPath, ['Content-Disposition' => 'inline']);
+                    ? response()->download($directPath, $targetFilename, ['X-Content-Type-Options' => 'nosniff'])
+                    : response()->file($directPath, [
+                        'Content-Disposition' => 'inline',
+                        'X-Content-Type-Options' => 'nosniff',
+                    ]);
             }
         }
 

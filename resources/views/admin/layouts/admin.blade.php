@@ -2377,6 +2377,28 @@
             'info':             'fa-info',
         };
 
+        function escapeAdminHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function sanitizeNotifLink(link) {
+            const raw = String(link || '#').trim();
+            if (raw === '#') return '#';
+            if (raw.startsWith('/') && !raw.startsWith('//')) return raw;
+            try {
+                const parsed = new URL(raw, window.location.origin);
+                if (parsed.origin === window.location.origin && (parsed.protocol === 'http:' || parsed.protocol === 'https:')) {
+                    return parsed.pathname + parsed.search + parsed.hash;
+                }
+            } catch (_) {}
+            return '#';
+        }
+
         function renderNotifications(data) {
             if (data.unread_count > 0) {
                 badge.textContent = data.unread_count > 99 ? '99+' : data.unread_count;
@@ -2395,20 +2417,31 @@
             }
 
             list.innerHTML = data.notifications.map(n => {
-                const icon = typeIcons[n.type] || 'fa-bell';
+                const safeType = ['info', 'success', 'warning', 'danger'].includes(n.type) ? n.type : 'info';
+                const icon = typeIcons[safeType] || 'fa-bell';
+                const safeLink = escapeAdminHtml(sanitizeNotifLink(n.link));
+                const safeId = escapeAdminHtml(n.id);
+                const safeMsg = escapeAdminHtml(n.message);
+                const safeTime = escapeAdminHtml(n.created_at);
                 return `
-                <a href="${n.link}" class="notif-item ${n.read ? '' : 'unread'}" data-id="${n.id}" onclick="markOneRead(event, '${n.id}', '${n.link}')">
-                    <div class="notif-icon type-${n.type}">
+                <a href="${safeLink}" class="notif-item ${n.read ? '' : 'unread'}" data-id="${safeId}" data-link="${safeLink}">
+                    <div class="notif-icon type-${safeType}">
                         <i class="fa-solid ${icon}"></i>
                     </div>
                     <div class="flex-grow-1">
-                        <div class="notif-msg">${n.message}</div>
-                        <div class="notif-time">${n.created_at}</div>
+                        <div class="notif-msg">${safeMsg}</div>
+                        <div class="notif-time">${safeTime}</div>
                     </div>
                     ${!n.read ? '<div class="flex-shrink-0"><span class="notif-unread-dot" style="width:8px;height:8px;background:#4f46e5;border-radius:50%;display:inline-block;margin-top:4px;"></span></div>' : ''}
                 </a>`;
             }).join('');
         }
+
+        list.addEventListener('click', function(e) {
+            const item = e.target.closest('a.notif-item');
+            if (!item) return;
+            window.markOneRead(e, item.dataset.id || '', item.dataset.link || '#');
+        });
 
         function fetchNotifications() {
             fetch('{{ route("admin.notifications.get") }}')
@@ -2596,7 +2629,8 @@
 
     /* ─── Global AGY Toast System ─── */
     window.agToast = function(title, msg, type, duration) {
-        type     = type     || 'info';
+        const allowedTypes = ['success', 'info', 'warning', 'danger'];
+        type     = allowedTypes.includes(type) ? type : 'info';
         duration = duration || 5000;
         const icons = {
             success: 'fa-circle-check',
@@ -2606,16 +2640,41 @@
         };
         const stack = document.getElementById('agy-toast-stack');
         if (!stack) return;
+
         const t = document.createElement('div');
         t.className = 'agy-toast';
-        t.innerHTML = `
-            <div class="agy-toast-icon ${type}"><i class="fa-solid ${icons[type] || icons.info}"></i></div>
-            <div class="agy-toast-body">
-                <div class="agy-toast-title">${title}</div>
-                ${msg ? `<div class="agy-toast-msg">${msg}</div>` : ''}
-            </div>
-            <button class="agy-toast-close" aria-label="Dismiss"><i class="fa-solid fa-xmark"></i></button>`;
-        t.querySelector('.agy-toast-close').onclick = () => dismissToast(t);
+
+        const iconWrap = document.createElement('div');
+        iconWrap.className = `agy-toast-icon ${type}`;
+        const iconEl = document.createElement('i');
+        iconEl.className = `fa-solid ${icons[type] || icons.info}`;
+        iconWrap.appendChild(iconEl);
+
+        const bodyWrap = document.createElement('div');
+        bodyWrap.className = 'agy-toast-body';
+        const titleEl = document.createElement('div');
+        titleEl.className = 'agy-toast-title';
+        titleEl.textContent = String(title ?? '');
+        bodyWrap.appendChild(titleEl);
+        if (msg) {
+            const msgEl = document.createElement('div');
+            msgEl.className = 'agy-toast-msg';
+            msgEl.textContent = String(msg);
+            bodyWrap.appendChild(msgEl);
+        }
+
+        const closeBtn = document.createElement('button');
+        closeBtn.className = 'agy-toast-close';
+        closeBtn.setAttribute('aria-label', 'Dismiss');
+        const closeIcon = document.createElement('i');
+        closeIcon.className = 'fa-solid fa-xmark';
+        closeBtn.appendChild(closeIcon);
+
+        t.appendChild(iconWrap);
+        t.appendChild(bodyWrap);
+        t.appendChild(closeBtn);
+
+        closeBtn.onclick = () => dismissToast(t);
         stack.appendChild(t);
         const timer = setTimeout(() => dismissToast(t), duration);
         function dismissToast(el) {
@@ -2627,8 +2686,14 @@
 
     /* ─── Real-time WebSocket Client Connection ─── */
     (function initRealtimeWebSocket() {
+        const wsToken = @json(\App\Services\WebSocketService::issueClientToken(auth()->user()));
+        if (!wsToken) return;
         const host = window.location.hostname || '127.0.0.1';
-        const wsUrl = `ws://${host}:8080`;
+        const isLocalHost = host === 'localhost' || host === '127.0.0.1';
+        if (window.location.protocol === 'https:' && !isLocalHost) {
+            return;
+        }
+        const wsUrl = `ws://${host}:8080/?token=${encodeURIComponent(wsToken)}`;
         let socket = null;
         let reconnectDelay = 2000;
 
