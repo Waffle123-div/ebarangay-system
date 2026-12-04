@@ -49,55 +49,86 @@ STRICT RULES - HOW THE SYSTEM WORKS (TEACH THE USERS THIS):
 If they ask something outside of using this website (like math, coding, or outside barangay matters), politely refuse and guide them back to using the E-Barangay system.
 EOT;
         
-        // 3. Construct the Payload Array for the Groq API
-        $messages = [
-            ['role' => 'system', 'content' => $systemPrompt]
-        ];
+        // 3. Construct the Payload Array for the Gemini API
+        $contents = [];
 
-        // Loop through the history sent from the frontend and append it to our $messages array
+        // Map frontend history ('user' / 'assistant') to Gemini roles ('user' / 'model')
         foreach ($history as $msg) {
-            $messages[] = [
-                'role' => $msg['role'],      // This will be either 'user' or 'assistant'
-                'content' => $msg['content']  // The actual text of the message
+            $contents[] = [
+                'role'  => $msg['role'] === 'assistant' ? 'model' : 'user',
+                'parts' => [
+                    ['text' => $msg['content']],
+                ],
             ];
         }
 
         try {
-            $apiKey = (string) config('services.groq.api_key');
+            $apiKey = trim((string) config('gemini.api_key'));
             if ($apiKey === '') {
-                Log::error('Groq API key is not configured.');
+                Log::error('Gemini API key is not configured.');
 
                 return response()->json([
                     'reply' => 'Pasensya, wala pa na-configure ang atong assistant karon. Palihug sulayi og usab taud-taud.'
                 ], 503);
             }
 
-            // 4. Send the validated conversation array to the AI with TLS verification enabled
-            $response = Http::timeout(15)
+            $model = trim((string) config('gemini.model', 'gemini-2.5-flash')) ?: 'gemini-2.5-flash';
+            $baseUrl = rtrim((string) (config('gemini.base_url') ?: 'https://generativelanguage.googleapis.com/v1beta'), '/');
+            $timeout = max(5, (int) config('gemini.request_timeout', 30));
+
+            $generationConfig = [
+                'maxOutputTokens' => 1024,
+            ];
+            if (str_starts_with($model, 'gemini-2.5')) {
+                $generationConfig['thinkingConfig'] = [
+                    'thinkingBudget' => 0,
+                ];
+            }
+
+            // 4. Send the validated conversation array to Gemini with TLS verification enabled
+            $response = Http::timeout($timeout)
                 ->withHeaders([
-                    'Authorization' => 'Bearer ' . $apiKey,
-                    'Content-Type' => 'application/json',
-                ])->post('https://api.groq.com/openai/v1/chat/completions', [
-                    'model' => 'openai/gpt-oss-20b',
-                    'messages' => $messages,
-                    'max_tokens' => 512,
+                    'x-goog-api-key' => $apiKey,
+                    'Content-Type'   => 'application/json',
+                ])->post("{$baseUrl}/models/{$model}:generateContent", [
+                    'system_instruction' => [
+                        'parts' => [
+                            ['text' => $systemPrompt],
+                        ],
+                    ],
+                    'contents'         => $contents,
+                    'generationConfig' => $generationConfig,
                 ]);
 
             if ($response->failed()) {
-                Log::error('Groq API Error: ' . $response->body());
+                Log::error('Gemini API Error: ' . $response->body());
 
                 return response()->json([
                     'reply' => 'Pasensya, medyo busy ang atong server karon. Palihug sulayi og usab taud-taud.'
                 ]);
             }
 
-            // Extract the AI's response text
-            $aiText = $response->json('choices.0.message.content');
-            
+            // Extract the AI's response text from Gemini candidates
+            $parts = $response->json('candidates.0.content.parts', []);
+            $aiText = is_array($parts)
+                ? trim(implode('', array_map(
+                    fn ($part) => is_array($part) ? (string) ($part['text'] ?? '') : '',
+                    $parts
+                )))
+                : '';
+
+            if ($aiText === '') {
+                Log::warning('Gemini API returned an empty reply.', ['response' => $response->json()]);
+
+                return response()->json([
+                    'reply' => 'Pasensya, wala koy nadawat nga tubag karon. Palihug sulayi og usab taud-taud.'
+                ]);
+            }
+
             return response()->json([
                 'reply' => $aiText
             ]);
-            
+
         } catch (\Exception $e) {
             // Log unexpected exceptions (network drops, timeouts, etc.)
             Log::error('Chat Exception: ' . $e->getMessage());

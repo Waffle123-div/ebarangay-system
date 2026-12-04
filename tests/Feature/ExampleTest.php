@@ -78,28 +78,44 @@ class ExampleTest extends TestCase
 
     public function test_chatbot_endpoint_returns_reply(): void
     {
+        config([
+            'gemini.api_key' => 'test-gemini-key',
+            'gemini.model'   => 'gemini-2.5-flash',
+        ]);
+
         \Illuminate\Support\Facades\Http::fake([
-            'https://api.groq.com/*' => \Illuminate\Support\Facades\Http::response([
-                'choices' => [
+            'https://generativelanguage.googleapis.com/*' => \Illuminate\Support\Facades\Http::response([
+                'candidates' => [
                     [
-                        'message' => [
-                            'content' => 'Maayong adlaw! Ako si Istong, unsaon nako pagtabang nimo?',
-                        ]
-                    ]
-                ]
+                        'content' => [
+                            'role'  => 'model',
+                            'parts' => [
+                                ['text' => 'Maayong adlaw! Ako si Istong, unsaon nako pagtabang nimo?'],
+                            ],
+                        ],
+                    ],
+                ],
             ], 200),
         ]);
 
         $response = $this->postJson(route('chatbot.message'), [
             'history' => [
-                ['role' => 'user', 'content' => 'Kumusta Istong?']
-            ]
+                ['role' => 'user', 'content' => 'Kumusta Istong?'],
+                ['role' => 'assistant', 'content' => 'Maayong adlaw!'],
+                ['role' => 'user', 'content' => 'Unsaon pag-request og Barangay Clearance?'],
+            ],
         ]);
 
         $response->assertStatus(200);
         $response->assertJson([
-            'reply' => 'Maayong adlaw! Ako si Istong, unsaon nako pagtabang nimo?'
+            'reply' => 'Maayong adlaw! Ako si Istong, unsaon nako pagtabang nimo?',
         ]);
+
+        \Illuminate\Support\Facades\Http::assertSent(function ($request) {
+            return str_contains($request->url(), '/models/gemini-2.5-flash:generateContent')
+                && $request->hasHeader('x-goog-api-key', 'test-gemini-key')
+                && ($request['contents'][1]['role'] ?? null) === 'model';
+        });
     }
 
     public function test_landing_page_does_not_contain_news_and_community_concerns_sections(): void
