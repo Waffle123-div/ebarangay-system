@@ -304,6 +304,13 @@
             display: flex; align-items: center; justify-content: center;
             flex-shrink: 0;
             border: 2px solid rgba(255,255,255,0.15);
+            overflow: hidden;
+        }
+        .r-sidebar-user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
         }
 
         .r-sidebar-user-name {
@@ -2030,6 +2037,7 @@ $pageTitles = [
 ];
 $currentPageTitle = $pageTitles[$currentRoute] ?? 'Resident Portal';
 $residentName = auth()->user()?->name ?? 'Resident';
+$residentAvatarUrl = auth()->user()?->profile_picture_url;
 $nameParts = explode(' ', trim($residentName));
 $residentInitials = isset($nameParts[1]) ? strtoupper(substr($nameParts[0], 0, 1) . substr($nameParts[1], 0, 1)) : strtoupper(substr($nameParts[0], 0, 2));
 $residentActiveRequestsCount = 0;
@@ -2113,7 +2121,14 @@ if (auth()->check()) {
             {{-- User Footer --}}
             <div class="r-sidebar-user-footer">
                 <div class="r-sidebar-user-card">
-                    <div class="r-sidebar-user-avatar">{{ $residentInitials }}</div>
+                    <div class="r-sidebar-user-avatar">
+                        @if($residentAvatarUrl)
+                            <img src="{{ $residentAvatarUrl }}" alt="{{ $residentName }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+                            <span style="display:none;">{{ $residentInitials }}</span>
+                        @else
+                            {{ $residentInitials }}
+                        @endif
+                    </div>
                     <div class="r-sidebar-user-info">
                         <div class="r-sidebar-user-name">{{ $residentName }}</div>
                         <div class="r-sidebar-user-role">Resident</div>

@@ -267,6 +267,10 @@ class StoredFileAccessTest extends TestCase
         Storage::disk('public')->assertMissing($resident->profile_picture);
 
         $this->actingAs($resident)->get($resident->profile_picture_url)->assertOk();
+        $this->actingAs($resident)
+            ->get(route('resident.dashboard'))
+            ->assertOk()
+            ->assertSee($resident->profile_picture_url, false);
 
         // 3. Admin avatar stored on S3 streams via admin.profile.avatar and appears on admin profile page
         Storage::disk('s3')->put('profile_pictures/admin_cloud.png', 'cloud-admin-avatar-bytes');
