@@ -790,10 +790,9 @@
                 <div class="tab-pane fade {{ $activeTab === 'profile' ? 'show active' : '' }}"
                      id="pane-profile" role="tabpanel">
 
+                    {{-- Profile Picture --}}
                     <form action="{{ route('resident.settings.profile') }}" method="POST" enctype="multipart/form-data">
                         @csrf
-
-                        {{-- Profile Picture --}}
                         <div class="settings-card mb-4">
                             <div class="settings-card-header">
                                 <div class="section-icon"><i class="fa-solid fa-image"></i></div>
@@ -802,212 +801,235 @@
                                     <p>Upload a clear photo of yourself</p>
                                 </div>
                             </div>
-                            <div class="settings-card-body d-flex align-items-center gap-4">
-                                <div class="avatar-wrap">
-                                    @if($user->profile_picture)
-                                        @php
-                                            $profilePictureUrl = filter_var($user->profile_picture, FILTER_VALIDATE_URL)
-                                                ? $user->profile_picture
-                                                : route('resident.settings.file', ['type' => 'profile_picture', 'filename' => basename(str_replace('\\', '/', $user->profile_picture))]);
-                                        @endphp
-                                        <img src="{{ $profilePictureUrl }}"
-                                             alt="Profile Picture" class="avatar-circle" id="avatarPreview">
-                                    @else
-                                        <div class="avatar-placeholder" id="avatarPlaceholder">
-                                            {{ strtoupper(substr($user->first_name ?? $user->name ?? 'R', 0, 1)) }}
-                                        </div>
-                                        <img src="" alt="" class="avatar-circle d-none" id="avatarPreview">
-                                    @endif
-                                    <label for="profile_picture_input" class="avatar-edit-btn" title="Change photo">
-                                        <i class="fa-solid fa-camera"></i>
-                                    </label>
-                                </div>
-                                <div>
-                                    <input type="file" name="profile_picture" id="profile_picture_input"
-                                           accept="image/*" class="d-none" onchange="previewAvatar(this)">
-                                    <button type="button" class="btn btn-outline-primary btn-sm rounded-3"
-                                            onclick="document.getElementById('profile_picture_input').click()">
-                                        <i class="fa-solid fa-upload me-1"></i> Upload Photo
-                                    </button>
-                                    <div class="text-muted mt-1" style="font-size:12px;">
-                                        JPG, PNG or WEBP. Max 2 MB.
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {{-- Personal Information --}}
-                        <div class="settings-card mb-4">
-                            <div class="settings-card-header">
-                                <div class="section-icon"><i class="fa-solid fa-user-pen"></i></div>
-                                <div>
-                                    <h5>Personal Information</h5>
-                                    <p>Your legal name and personal details</p>
-                                </div>
-                            </div>
-                            <div class="settings-card-body">
-                                <div class="row g-3">
-                                    <div class="col-md-4">
-                                        <label class="form-label-sm">First Name *</label>
-                                        <input type="text" name="first_name" id="first_name"
-                                               class="form-control form-control-settings"
-                                               style="text-transform: uppercase;"
-                                               value="{{ old('first_name', $user->first_name ?? explode(' ', $user->name)[0] ?? '') }}"
-                                               required placeholder="e.g. JUAN">
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label-sm">Middle Name</label>
-                                        <input type="text" name="middle_name" id="middle_name"
-                                               class="form-control form-control-settings"
-                                               style="text-transform: uppercase;"
-                                               value="{{ old('middle_name', $user->middle_name ?? '') }}"
-                                               placeholder="e.g. SANTOS">
-                                    </div>
-                                    <div class="col-md-3">
-                                        <label class="form-label-sm">Last Name *</label>
-                                        <input type="text" name="last_name" id="last_name"
-                                               class="form-control form-control-settings"
-                                               style="text-transform: uppercase;"
-                                               value="{{ old('last_name', $user->last_name ?? '') }}"
-                                               required placeholder="e.g. DELA CRUZ">
-                                    </div>
-                                    <div class="col-md-1">
-                                        <label class="form-label-sm">Suffix</label>
-                                        <input type="text" name="suffix" id="suffix"
-                                               class="form-control form-control-settings"
-                                               style="text-transform: uppercase;"
-                                               value="{{ old('suffix', $user->suffix ?? '') }}"
-                                               placeholder="JR.">
-                                    </div>
-
-                                    <div class="col-md-3">
-                                        <label class="form-label-sm">Date of Birth</label>
-                                        <input type="date" name="birthdate" id="birthdate"
-                                               class="form-control form-control-settings"
-                                               value="{{ old('birthdate', $user->birthdate ? $user->birthdate : '') }}"
-                                               {{ trim(strtolower($user->status)) === 'active' ? 'readonly title=\'Locked: your birthdate has been verified by the admin.\'' : '' }}>
-                                        @if(trim(strtolower($user->status)) === 'active')
-                                            <div class="mt-1 text-muted" style="font-size:11px;">
-                                                <i class="fa-solid fa-lock me-1"></i>Locked after admin verification.
-                                            </div>
-                                        @endif
-                                    </div>
-                                    <div class="col-md-3">
-                                        <label class="form-label-sm">Sex</label>
-                                        <select name="gender" id="gender" class="form-control form-control-settings">
-                                            <option value="">— Select —</option>
+                            <div class="settings-card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
+                                <div class="d-flex align-items-center gap-4">
+                                    <div class="avatar-wrap">
+                                        @if($user->profile_picture)
                                             @php
-                                                $curGender = old('gender', $user->gender);
+                                                $profilePictureUrl = filter_var($user->profile_picture, FILTER_VALIDATE_URL)
+                                                    ? $user->profile_picture
+                                                    : route('resident.settings.file', ['type' => 'profile_picture', 'filename' => basename(str_replace('\\', '/', $user->profile_picture))]);
                                             @endphp
-                                            <option value="Male" {{ in_array($curGender, ['Male', 'Man']) ? 'selected' : '' }}>Male</option>
-                                            <option value="Female" {{ in_array($curGender, ['Female', 'Woman']) ? 'selected' : '' }}>Female</option>
-                                            <option value="Prefer not to say" {{ $curGender === 'Prefer not to say' ? 'selected' : '' }}>Prefer not to say</option>
-                                        </select>
+                                            <img src="{{ $profilePictureUrl }}"
+                                                 alt="Profile Picture" class="avatar-circle" id="avatarPreview">
+                                        @else
+                                            <div class="avatar-placeholder" id="avatarPlaceholder">
+                                                {{ strtoupper(substr($user->first_name ?? $user->name ?? 'R', 0, 1)) }}
+                                            </div>
+                                            <img src="" alt="" class="avatar-circle d-none" id="avatarPreview">
+                                        @endif
+                                        <label for="profile_picture_input" class="avatar-edit-btn" title="Change photo">
+                                            <i class="fa-solid fa-camera"></i>
+                                        </label>
                                     </div>
-                                    <div class="col-md-3">
-                                        <label class="form-label-sm">Civil Status</label>
-                                        <select name="civil_status" id="civil_status" class="form-control form-control-settings">
-                                            <option value="">— Select —</option>
-                                            @foreach(['Single','Married','Widowed','Separated','Annulled'] as $cs)
-                                                <option value="{{ $cs }}" {{ old('civil_status', $user->civil_status) === $cs ? 'selected' : '' }}>{{ $cs }}</option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <label class="form-label-sm">Nationality</label>
-                                        <input type="text" name="nationality" id="nationality"
-                                               class="form-control form-control-settings"
-                                               style="text-transform: uppercase;"
-                                               value="{{ old('nationality', $user->nationality ?? 'FILIPINO') }}"
-                                               placeholder="FILIPINO">
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label-sm">Occupation</label>
-                                        <input type="text" name="occupation" id="occupation"
-                                               class="form-control form-control-settings"
-                                               style="text-transform: uppercase;"
-                                               value="{{ old('occupation', $user->occupation ?? '') }}"
-                                               placeholder="e.g. TEACHER, FARMER, STUDENT...">
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label-sm">Contact Number</label>
-                                        <input type="text" name="phone_number" id="phone_number"
-                                               class="form-control form-control-settings"
-                                               value="{{ old('phone_number', $user->phone_number ?? '') }}"
-                                               placeholder="e.g. 09171234567">
+                                    <div>
+                                        <input type="file" name="profile_picture" id="profile_picture_input"
+                                               accept="image/*" class="d-none" onchange="previewAvatar(this)">
+                                        <button type="button" class="btn btn-outline-primary btn-sm rounded-3"
+                                                onclick="document.getElementById('profile_picture_input').click()">
+                                            <i class="fa-solid fa-upload me-1"></i> Upload Photo
+                                        </button>
+                                        <div class="text-muted mt-1" style="font-size:12px;">
+                                            JPG, PNG or WEBP. Max 2 MB.
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                        </div>
-
-                        {{-- Address --}}
-                        <div class="settings-card mb-4">
-                            <div class="settings-card-header">
-                                <div class="section-icon"><i class="fa-solid fa-location-dot"></i></div>
                                 <div>
-                                    <h5>Home Address</h5>
-                                    <p>Your registered address in the barangay</p>
+                                    <button type="submit" class="btn btn-primary btn-sm px-3 py-2 rounded-3 fw-bold shadow-sm">
+                                        <i class="fa-solid fa-floppy-disk me-1"></i> Save Photo
+                                    </button>
                                 </div>
                             </div>
-                            <div class="settings-card-body">
-                                <div class="row g-3">
-                                    <div class="col-md-3">
-                                        <label class="form-label-sm">House / Unit No.</label>
-                                        <input type="text" name="house_number" id="house_number"
-                                               class="form-control form-control-settings"
-                                               style="text-transform: uppercase;"
-                                               value="{{ old('house_number', $user->house_number ?? '') }}"
-                                               placeholder="e.g. 12B">
-                                    </div>
-                                    <div class="col-md-9">
-                                        <label class="form-label-sm">Street / Sitio</label>
-                                        <input type="text" name="street" id="street"
-                                               class="form-control form-control-settings"
-                                               style="text-transform: uppercase;"
-                                               value="{{ old('street', $user->street ?? '') }}"
-                                               placeholder="e.g. RIZAL STREET">
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label-sm">Barangay</label>
-                                        <input type="text" name="barangay_address" id="barangay_address"
-                                               class="form-control form-control-settings"
-                                               style="text-transform: uppercase;"
-                                               value="{{ old('barangay_address', $user->barangay_address ?? 'COGON EAST') }}"
-                                               placeholder="e.g. COGON EAST">
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label-sm">Municipality / City</label>
-                                        <input type="text" name="municipality" id="municipality"
-                                               class="form-control form-control-settings"
-                                               style="text-transform: uppercase;"
-                                               value="{{ old('municipality', $user->municipality ?? 'CARMEN, CEBU') }}"
-                                               placeholder="e.g. CARMEN, CEBU">
-                                    </div>
-                                    <div class="col-md-2">
-                                        <label class="form-label-sm">Province</label>
-                                        <input type="text" name="province" id="province"
-                                               class="form-control form-control-settings"
-                                               style="text-transform: uppercase;"
-                                               value="{{ old('province', $user->province ?? 'CEBU') }}"
-                                               placeholder="e.g. CEBU">
-                                    </div>
-                                    <div class="col-md-2">
-                                        <label class="form-label-sm">ZIP Code</label>
-                                        <input type="text" name="zip_code" id="zip_code"
-                                               class="form-control form-control-settings"
-                                               value="{{ old('zip_code', $user->zip_code ?? '6005') }}"
-                                               placeholder="6005">
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="d-flex justify-content-end">
-                            <button type="submit" class="btn btn-primary px-4 py-2 rounded-3 fw-bold shadow-sm">
-                                <i class="fa-solid fa-floppy-disk me-2"></i>Save Profile
-                            </button>
                         </div>
                     </form>
+
+                    @php
+                        $regAge = $user->age;
+                        if (empty($regAge) && !empty($user->birthdate)) {
+                            try {
+                                $regAge = \Carbon\Carbon::parse($user->birthdate)->age;
+                            } catch (\Throwable $e) {
+                                $regAge = null;
+                            }
+                        }
+                        $regBirthdate = '';
+                        if (!empty($user->birthdate)) {
+                            try {
+                                $regBirthdate = \Carbon\Carbon::parse($user->birthdate)->format('F d, Y');
+                            } catch (\Throwable $e) {
+                                $regBirthdate = (string) $user->birthdate;
+                            }
+                        }
+                    @endphp
+
+                    {{-- Personal Information (Read-only — from Registration) --}}
+                    <div class="settings-card mb-4">
+                        <div class="settings-card-header">
+                            <div class="section-icon"><i class="fa-solid fa-user-lock"></i></div>
+                            <div>
+                                <h5>Personal Information</h5>
+                                <p>Your registered legal name and personal details (read-only)</p>
+                            </div>
+                        </div>
+                        <div class="settings-card-body">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label-sm">First Name</label>
+                                    <input type="text" id="first_name"
+                                           class="form-control form-control-settings"
+                                           style="text-transform: uppercase;"
+                                           value="{{ $user->first_name ?? explode(' ', $user->name)[0] ?? '—' }}"
+                                           readonly disabled>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label-sm">Middle Name</label>
+                                    <input type="text" id="middle_name"
+                                           class="form-control form-control-settings"
+                                           style="text-transform: uppercase;"
+                                           value="{{ $user->middle_name ?: '—' }}"
+                                           readonly disabled>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label-sm">Last Name</label>
+                                    <input type="text" id="last_name"
+                                           class="form-control form-control-settings"
+                                           style="text-transform: uppercase;"
+                                           value="{{ $user->last_name ?: '—' }}"
+                                           readonly disabled>
+                                </div>
+                                <div class="col-md-1">
+                                    <label class="form-label-sm">Suffix</label>
+                                    <input type="text" id="suffix"
+                                           class="form-control form-control-settings"
+                                           style="text-transform: uppercase;"
+                                           value="{{ $user->suffix ?: '—' }}"
+                                           readonly disabled>
+                                </div>
+
+                                <div class="col-md-3">
+                                    <label class="form-label-sm">Birthdate</label>
+                                    <input type="text" id="birthdate"
+                                           class="form-control form-control-settings"
+                                           value="{{ $regBirthdate ?: '—' }}"
+                                           readonly disabled>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label-sm">Age</label>
+                                    <input type="text" id="age"
+                                           class="form-control form-control-settings"
+                                           value="{{ $regAge !== null && $regAge !== '' ? $regAge : '—' }}"
+                                           readonly disabled>
+                                </div>
+                                <div class="col-md-7">
+                                    <label class="form-label-sm">Birthplace</label>
+                                    <input type="text" id="birthplace"
+                                           class="form-control form-control-settings"
+                                           style="text-transform: uppercase;"
+                                           value="{{ $user->birthplace ?: '—' }}"
+                                           readonly disabled>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label class="form-label-sm">Gender</label>
+                                    <input type="text" id="gender"
+                                           class="form-control form-control-settings"
+                                           value="{{ $user->gender ?: '—' }}"
+                                           readonly disabled>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label-sm">Civil Status</label>
+                                    <input type="text" id="civil_status"
+                                           class="form-control form-control-settings"
+                                           value="{{ $user->civil_status ?: '—' }}"
+                                           readonly disabled>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label-sm">Nationality</label>
+                                    <input type="text" id="nationality"
+                                           class="form-control form-control-settings"
+                                           style="text-transform: uppercase;"
+                                           value="{{ $user->nationality ?: '—' }}"
+                                           readonly disabled>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label-sm">Occupation</label>
+                                    <input type="text" id="occupation"
+                                           class="form-control form-control-settings"
+                                           style="text-transform: uppercase;"
+                                           value="{{ $user->occupation ?: '—' }}"
+                                           readonly disabled>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label-sm">Mobile Number</label>
+                                    <input type="text" id="phone_number"
+                                           class="form-control form-control-settings"
+                                           value="{{ $user->phone_number ?: '—' }}"
+                                           readonly disabled>
+                                </div>
+                            </div>
+                            <div class="mt-3 text-muted" style="font-size:12px;">
+                                <i class="fa-solid fa-lock me-1"></i>Personal information is locked to the details provided during registration. Contact the Barangay Office if you need a correction.
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Home Address (Read-only — from Registration) --}}
+                    <div class="settings-card mb-4">
+                        <div class="settings-card-header">
+                            <div class="section-icon"><i class="fa-solid fa-location-dot"></i></div>
+                            <div>
+                                <h5>Home Address</h5>
+                                <p>Your registered address in the barangay (read-only)</p>
+                            </div>
+                        </div>
+                        <div class="settings-card-body">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label-sm">Purok</label>
+                                    <input type="text" id="purok"
+                                           class="form-control form-control-settings"
+                                           style="text-transform: uppercase;"
+                                           value="{{ $user->purok ?: '—' }}"
+                                           readonly disabled>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label-sm">Sitio</label>
+                                    <input type="text" id="sitio"
+                                           class="form-control form-control-settings"
+                                           style="text-transform: uppercase;"
+                                           value="{{ $user->sitio ?: ($user->street ?: '—') }}"
+                                           readonly disabled>
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label-sm">Barangay</label>
+                                    <input type="text" id="barangay_address"
+                                           class="form-control form-control-settings"
+                                           style="text-transform: uppercase;"
+                                           value="{{ $user->barangay_address ?: 'COGON EAST' }}"
+                                           readonly disabled>
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label-sm">Municipality</label>
+                                    <input type="text" id="municipality"
+                                           class="form-control form-control-settings"
+                                           style="text-transform: uppercase;"
+                                           value="{{ $user->municipality ?: 'CARMEN, CEBU' }}"
+                                           readonly disabled>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label-sm">ZIP Code</label>
+                                    <input type="text" id="zip_code"
+                                           class="form-control form-control-settings"
+                                           value="{{ $user->zip_code ?: '6005' }}"
+                                           readonly disabled>
+                                </div>
+                            </div>
+                            <div class="mt-3 text-muted" style="font-size:12px;">
+                                <i class="fa-solid fa-lock me-1"></i>Home address is locked to the residency details provided during registration. Contact the Barangay Office to update your address.
+                            </div>
+                        </div>
+                    </div>
                 </div>{{-- end pane-profile --}}
 
 

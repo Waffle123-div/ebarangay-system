@@ -361,4 +361,54 @@ class SecurityHardeningTest extends TestCase
         $res->assertSessionHasErrors(['email']);
         $this->assertGuest();
     }
+
+    public function test_resident_settings_locks_registration_personal_info_and_home_address(): void
+    {
+        $resident = $this->makeUser([
+            'first_name'       => 'TROY',
+            'middle_name'      => 'CATARATA',
+            'last_name'        => 'SUSON',
+            'suffix'           => 'JR.',
+            'birthdate'        => '2004-09-26',
+            'age'              => 21,
+            'birthplace'       => 'CEBU CITY',
+            'gender'           => 'Male',
+            'civil_status'     => 'Single',
+            'nationality'      => 'FILIPINO',
+            'occupation'       => 'STUDENT',
+            'purok'            => 'PUROK 1',
+            'sitio'            => 'SITIO LUBI',
+            'barangay_address' => 'COGON EAST',
+            'municipality'     => 'CARMEN, CEBU',
+            'zip_code'         => '6005',
+        ]);
+
+        // View displays only registration fields as read-only (no editable name attributes, no house_number/province)
+        $page = $this->actingAs($resident)->get(route('resident.settings'));
+        $page->assertStatus(200);
+        $page->assertSee('PUROK 1');
+        $page->assertSee('SITIO LUBI');
+        $page->assertSee('CEBU CITY');
+        $page->assertDontSee('name="first_name"', false);
+        $page->assertDontSee('name="purok"', false);
+        $page->assertDontSee('House / Unit No.');
+
+        // Server-side updateProfile ignores attempted personal info & address modifications
+        $post = $this->actingAs($resident)->post(route('resident.settings.profile'), [
+            'first_name'       => 'HACKED',
+            'last_name'        => 'NAME',
+            'occupation'       => 'CHANGED',
+            'phone_number'     => '09999999999',
+            'purok'            => 'PUROK 99',
+            'barangay_address' => 'OTHER',
+        ]);
+        $post->assertRedirect(route('resident.settings', ['tab' => 'profile']));
+
+        $fresh = $resident->fresh();
+        $this->assertSame('TROY', $fresh->first_name);
+        $this->assertSame('SUSON', $fresh->last_name);
+        $this->assertSame('STUDENT', $fresh->occupation);
+        $this->assertSame('PUROK 1', $fresh->purok);
+        $this->assertSame('COGON EAST', $fresh->barangay_address);
+    }
 }

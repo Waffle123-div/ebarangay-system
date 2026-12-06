@@ -233,88 +233,32 @@ class ResidentSettingsController extends Controller
     }
 
     // ==========================================
-    // PROFILE UPDATE
+    // PROFILE UPDATE (Profile Picture Only — Personal Info & Home Address are Locked)
     // ==========================================
     public function updateProfile(Request $request)
     {
         if ($bounce = $this->bouncer()) return $bounce;
 
         $request->validate([
-            'first_name'       => 'required|string|max:100',
-            'middle_name'      => 'nullable|string|max:100',
-            'last_name'        => 'required|string|max:100',
-            'suffix'           => 'nullable|string|max:20',
-            'birthdate'        => 'nullable|date',
-            'age'              => 'nullable|integer|min:0|max:150',
-            'birthplace'       => 'nullable|string|max:255',
-            'gender'           => 'nullable|string|max:50',
-            'civil_status'     => 'nullable|string|max:50',
-            'nationality'      => 'nullable|string|max:100',
-            'occupation'       => 'nullable|string|max:150',
-            'phone_number'     => 'nullable|string|max:20',
-            'house_number'     => 'nullable|string|max:50',
-            'street'           => 'nullable|string|max:150',
-            'barangay_address' => 'nullable|string|max:150',
-            'municipality'     => 'nullable|string|max:150',
-            'province'         => 'nullable|string|max:150',
-            'zip_code'         => 'nullable|string|max:10',
-            'profile_picture'  => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'profile_picture' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
         $user = Auth::user();
 
-        $firstName    = strtoupper(trim($request->first_name));
-        $middleName   = $request->filled('middle_name') ? strtoupper(trim($request->middle_name)) : null;
-        $lastName     = strtoupper(trim($request->last_name));
-        $suffix       = $request->filled('suffix') ? strtoupper(trim($request->suffix)) : null;
-        $birthplace   = $request->filled('birthplace') ? strtoupper(trim($request->birthplace)) : null;
-        $nationality  = $request->filled('nationality') ? strtoupper(trim($request->nationality)) : null;
-        $occupation   = $request->filled('occupation') ? strtoupper(trim($request->occupation)) : null;
-        $houseNumber  = $request->filled('house_number') ? strtoupper(trim($request->house_number)) : null;
-        $street       = $request->filled('street') ? strtoupper(trim($request->street)) : null;
-        $barangay     = $request->filled('barangay_address') ? strtoupper(trim($request->barangay_address)) : null;
-        $municipality = $request->filled('municipality') ? strtoupper(trim($request->municipality)) : null;
-        $province     = $request->filled('province') ? strtoupper(trim($request->province)) : null;
-
-        $data = [
-            'first_name'       => $firstName,
-            'middle_name'      => $middleName,
-            'last_name'        => $lastName,
-            'suffix'           => $suffix,
-            'birthdate'        => $request->birthdate,
-            'age'              => $request->age,
-            'birthplace'       => $birthplace,
-            'gender'           => $request->gender,
-            'civil_status'     => $request->civil_status,
-            'nationality'      => $nationality,
-            'occupation'       => $occupation,
-            'phone_number'     => $request->phone_number,
-            'house_number'     => $houseNumber,
-            'street'           => $street,
-            'barangay_address' => $barangay,
-            'municipality'     => $municipality,
-            'province'         => $province,
-            'zip_code'         => $request->zip_code,
-        ];
-
-        // Sync the full `name` field for backward compatibility
-        $data['name'] = trim(implode(' ', array_filter([$firstName, $middleName, $lastName, $suffix])));
-
-        // Handle profile picture upload
         if ($request->hasFile('profile_picture')) {
-            // Delete old picture if it exists
             if ($user->profile_picture) {
                 StoredFileService::delete($user->profile_picture, ['profile_pictures']);
             }
             $path = StoredFileService::storeUploadedFile($request->file('profile_picture'), 'profile_pictures', 'public');
-            $data['profile_picture'] = $path;
+            $user->update(['profile_picture' => $path]);
+            $this->logActivity('Profile Picture Updated', 'Profile photo was updated.');
+
+            return redirect()->route('resident.settings', ['tab' => 'profile'])
+                ->with('success', 'Profile picture updated successfully!');
         }
 
-        $user->update($data);
-        $this->logActivity('Profile Updated', 'Personal information and address were updated.');
-
         return redirect()->route('resident.settings', ['tab' => 'profile'])
-            ->with('success', 'Profile updated successfully!');
+            ->with('info', 'Personal information and home address are locked to your registration record.');
     }
 
     // ==========================================
