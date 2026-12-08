@@ -72,36 +72,60 @@ EOT;
                 ], 503);
             }
 
-            $model = trim((string) config('gemini.model', 'gemini-2.5-flash')) ?: 'gemini-2.5-flash';
+            $primaryModel = trim((string) config('gemini.model', 'gemini-3.8-flash')) ?: 'gemini-3.8-flash';
+            $candidateModels = array_values(array_unique([
+                $primaryModel,
+                'gemini-3.8-flash',
+                'gemini-3.5-flash-lite',
+                'gemini-3.6-flash',
+            ]));
             $baseUrl = rtrim((string) (config('gemini.base_url') ?: 'https://generativelanguage.googleapis.com/v1beta'), '/');
             $timeout = max(5, (int) config('gemini.request_timeout', 30));
 
-            $generationConfig = [
-                'maxOutputTokens' => 1024,
-            ];
-            if (str_starts_with($model, 'gemini-2.5')) {
-                $generationConfig['thinkingConfig'] = [
-                    'thinkingBudget' => 0,
+            $response = null;
+            $lastErrorBody = '';
+            foreach ($candidateModels as $model) {
+                $generationConfig = [
+                    'maxOutputTokens' => 1024,
                 ];
+                if (str_starts_with($model, 'gemini-2.5')) {
+                    $generationConfig['thinkingConfig'] = [
+                        'thinkingBudget' => 0,
+                    ];
+                }
+
+                // 4. Send the validated conversation array to Gemini with TLS verification enabled
+                $attempt = Http::timeout($timeout)
+                    ->withHeaders([
+                        'x-goog-api-key' => $apiKey,
+                        'Content-Type'   => 'application/json',
+                    ])->post("{$baseUrl}/models/{$model}:generateContent", [
+                        'system_instruction' => [
+                            'parts' => [
+                                ['text' => $systemPrompt],
+                            ],
+                        ],
+                        'contents'         => $contents,
+                        'generationConfig' => $generationConfig,
+                    ]);
+
+                if ($attempt->successful()) {
+                    $response = $attempt;
+                    break;
+                }
+
+                $lastErrorBody = $attempt->body();
+                Log::warning("Gemini API Error ({$model}): " . $lastErrorBody);
+
+                // Only try fallback models on model-access, not-found, rate-limit, or transient server errors
+                if (!in_array($attempt->status(), [403, 404, 429, 500, 503], true)) {
+                    $response = $attempt;
+                    break;
+                }
             }
 
-            // 4. Send the validated conversation array to Gemini with TLS verification enabled
-            $response = Http::timeout($timeout)
-                ->withHeaders([
-                    'x-goog-api-key' => $apiKey,
-                    'Content-Type'   => 'application/json',
-                ])->post("{$baseUrl}/models/{$model}:generateContent", [
-                    'system_instruction' => [
-                        'parts' => [
-                            ['text' => $systemPrompt],
-                        ],
-                    ],
-                    'contents'         => $contents,
-                    'generationConfig' => $generationConfig,
-                ]);
-
-            if ($response->failed()) {
-                Log::error('Gemini API Error: ' . $response->body());
+            if (!$response || $response->failed()) {
+                Log::error('Gemini API Error (all candidate models failed): ' . $lastErrorBody);
 
                 return response()->json([
                     'reply' => 'Pasensya, medyo busy ang atong server karon. Palihug sulayi og usab taud-taud.'

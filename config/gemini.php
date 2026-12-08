@@ -23,7 +23,7 @@ return [
     |
     | The default Gemini model used by the E-Barangay chatbot assistant.
     */
-    'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+    'model' => env('GEMINI_MODEL', 'gemini-3.8-flash'),
 
     /*
     |--------------------------------------------------------------------------

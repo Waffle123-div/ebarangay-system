@@ -80,7 +80,7 @@ class ExampleTest extends TestCase
     {
         config([
             'gemini.api_key' => 'test-gemini-key',
-            'gemini.model'   => 'gemini-2.5-flash',
+            'gemini.model'   => 'gemini-3.8-flash',
         ]);
 
         \Illuminate\Support\Facades\Http::fake([
@@ -112,10 +112,44 @@ class ExampleTest extends TestCase
         ]);
 
         \Illuminate\Support\Facades\Http::assertSent(function ($request) {
-            return str_contains($request->url(), '/models/gemini-2.5-flash:generateContent')
+            return str_contains($request->url(), '/models/gemini-3.8-flash:generateContent')
                 && $request->hasHeader('x-goog-api-key', 'test-gemini-key')
                 && ($request['contents'][1]['role'] ?? null) === 'model';
         });
+    }
+
+    public function test_chatbot_falls_back_to_flash_lite_if_primary_model_fails(): void
+    {
+        config([
+            'gemini.api_key' => 'test-gemini-key',
+            'gemini.model'   => 'gemini-2.5-flash',
+        ]);
+
+        \Illuminate\Support\Facades\Http::fake([
+            'https://generativelanguage.googleapis.com/*/models/gemini-2.5-flash:generateContent' => \Illuminate\Support\Facades\Http::response(['error' => ['message' => 'Not found']], 404),
+            'https://generativelanguage.googleapis.com/*/models/gemini-3.8-flash:generateContent' => \Illuminate\Support\Facades\Http::response(['error' => ['message' => 'Busy']], 503),
+            'https://generativelanguage.googleapis.com/*/models/gemini-3.5-flash-lite:generateContent' => \Illuminate\Support\Facades\Http::response([
+                'candidates' => [
+                    [
+                        'content' => [
+                            'role'  => 'model',
+                            'parts' => [
+                                ['text' => 'Naa ra ko diri, silingan!'],
+                            ],
+                        ],
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $response = $this->postJson(route('chatbot.message'), [
+            'history' => [
+                ['role' => 'user', 'content' => 'mm'],
+            ],
+        ]);
+
+        $response->assertStatus(200);
+        $response->assertJson(['reply' => 'Naa ra ko diri, silingan!']);
     }
 
     public function test_landing_page_does_not_contain_news_and_community_concerns_sections(): void
