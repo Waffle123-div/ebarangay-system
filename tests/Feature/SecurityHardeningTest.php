@@ -282,8 +282,8 @@ class SecurityHardeningTest extends TestCase
         $homeRes->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
 
         // Logout rejects GET requests
-        $this->get('/admin/logout')->assertStatus(405);
-        $this->get('/resident/logout')->assertStatus(405);
+        $this->get(route('admin.logout'))->assertStatus(405);
+        $this->get(route('resident.logout'))->assertStatus(405);
 
         // Admin cannot save javascript: URL in announcement banner
         $admin = $this->makeUser([
@@ -410,5 +410,19 @@ class SecurityHardeningTest extends TestCase
         $this->assertSame('STUDENT', $fresh->occupation);
         $this->assertSame('PUROK 1', $fresh->purok);
         $this->assertSame('COGON EAST', $fresh->barangay_address);
+    }
+
+    public function test_admin_route_prefix_defaults_cleanly_and_notifications_use_named_routes(): void
+    {
+        $this->assertNotEmpty(config('app.admin_prefix'));
+        $prefix = '/' . trim((string) config('app.admin_prefix'), '/');
+
+        $this->assertStringStartsWith($prefix, route('admin.login', [], false));
+        $this->assertStringStartsWith($prefix, route('admin.dashboard', [], false));
+
+        $resident = $this->makeUser(['name' => 'Route Test Resident']);
+        $notif = new \App\Notifications\NewUserRegistrationNotification($resident);
+        $data = $notif->toArray($resident);
+        $this->assertSame(route('admin.approvals', [], false), $data['link']);
     }
 }

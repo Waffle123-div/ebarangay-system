@@ -28,7 +28,7 @@ class NewCommunityConcernNotification extends Notification
             'category'     => $this->concern->category,
             'resident_name'=> $this->concern->resident_name,
             'message'      => 'New Community Concern Submitted: ' . $this->concern->title . ' from ' . $this->concern->resident_name . '.',
-            'link'         => '/admin/concerns',
+            'link'         => route('admin.concerns', [], false),
         ];
     }
 }

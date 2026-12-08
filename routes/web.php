@@ -61,10 +61,12 @@ Route::get('/media/profile-avatar/{filename?}', function (?string $filename = nu
 Route::get('auth/google', [GoogleController::class, 'redirectToGoogle'])->name('google.login');
 Route::get('auth/google/callback', [GoogleController::class, 'handleGoogleCallback']);
 
+$adminPrefix = trim((string) config('app.admin_prefix', 'admin'), '/') ?: 'admin';
+
 // ==========================================
 // ADMIN AUTHENTICATION ROUTES (Unprotected)
 // ==========================================
-Route::prefix('admin')->name('admin.')->group(function () {
+Route::prefix($adminPrefix)->name('admin.')->group(function () {
     Route::get('/login', [AdminAuthController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [AdminAuthController::class, 'login'])->middleware('throttle:10,1')->name('login.submit');
     Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
@@ -73,7 +75,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 // ==========================================
 // ADMIN PROTECTED ROUTES (Requires Login)
 // ==========================================
-Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::class])->group(function () {
+Route::prefix($adminPrefix)->name('admin.')->middleware(['auth', AdminMiddleware::class])->group(function () {
     
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
     Route::get('/users', [AdminDashboardController::class, 'users'])->name('users');

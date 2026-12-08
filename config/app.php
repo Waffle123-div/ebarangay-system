@@ -56,6 +56,8 @@ return [
 
     'force_https' => (bool) env('FORCE_HTTPS', false),
 
+    'admin_prefix' => trim((string) env('ADMIN_ROUTE_PREFIX', 'admin'), '/') ?: 'admin',
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

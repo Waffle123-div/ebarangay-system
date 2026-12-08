@@ -614,7 +614,7 @@
                     <button type="button" id="openRejectAccountModalBtn" class="btn btn-outline-danger border-2 px-4 py-2.5 rounded-3 fw-bold shadow-sm d-inline-flex align-items-center justify-content-center gap-2" style="min-width: 170px; font-size: 15px;">
                         <i class="fa-solid fa-xmark fs-5"></i> Reject
                     </button>
-                    <form action="/admin/account-approvals/${userId}/approve" method="POST" class="m-0">
+                    <form action="{{ route('admin.approvals') }}/${userId}/approve" method="POST" class="m-0">
                         <input type="hidden" name="_token" value="${document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}'}">
                         <input type="hidden" name="_method" value="PATCH">
                         <button type="submit" class="btn btn-success px-4 py-2.5 rounded-3 fw-bold shadow-sm d-inline-flex align-items-center justify-content-center gap-2" style="min-width: 210px; font-size: 15px;">
@@ -649,7 +649,7 @@
         const submitBtn = document.getElementById('confirmRejectAccountSubmitBtn');
 
         if (form) {
-            form.action = `/admin/account-approvals/${userId}/reject`;
+            form.action = `{{ route('admin.approvals') }}/${userId}/reject`;
         }
         if (nameEl) {
             nameEl.textContent = residentName || 'this resident';

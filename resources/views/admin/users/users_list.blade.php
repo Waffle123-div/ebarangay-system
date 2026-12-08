@@ -1677,7 +1677,7 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('editUserProvince').value = province !== '—' ? province : '';
         document.getElementById('editUserZip').value = zip !== '—' ? zip : '';
 
-        const baseUrl = '{{ url("/admin/users") }}';
+        const baseUrl = '{{ route('admin.users') }}';
         document.getElementById('editUserForm').action = baseUrl + '/' + id + '/update';
 
         // Show modal

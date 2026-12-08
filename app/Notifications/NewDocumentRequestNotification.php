@@ -30,7 +30,7 @@ class NewDocumentRequestNotification extends Notification
             'document_type'   => $this->documentRequest->document_type,
             'resident_name'   => $this->documentRequest->resident_name,
             'message'         => 'New document request: ' . $this->documentRequest->document_type . ' from ' . $this->documentRequest->resident_name . '.',
-            'link'            => '/admin/requests',
+            'link'            => route('admin.requests', [], false),
         ];
     }
 }

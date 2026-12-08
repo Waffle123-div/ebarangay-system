@@ -16,7 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Your existing guest redirect logic
         $middleware->redirectGuestsTo(function (Illuminate\Http\Request $request) {
-            if ($request->is('admin') || $request->is('admin/*')) {
+            $adminPrefix = trim((string) config('app.admin_prefix', 'admin'), '/') ?: 'admin';
+            if ($request->is($adminPrefix) || $request->is($adminPrefix . '/*')) {
                 return route('admin.login');
             }
             return route('resident.login');

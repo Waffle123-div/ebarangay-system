@@ -29,7 +29,7 @@ class NewUserRegistrationNotification extends Notification
             'user_id' => $this->user->id,
             'name'    => $this->user->name,
             'message' => 'New resident registration pending approval: ' . $this->user->name . '.',
-            'link'    => '/admin/account-approvals',
+            'link'    => route('admin.approvals', [], false),
         ];
     }
 }

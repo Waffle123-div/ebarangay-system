@@ -3156,7 +3156,7 @@
         }
         if (fileNameEl) fileNameEl.textContent = fileName || 'Attachment';
         if (downloadBtn) {
-            const isAttachmentRoute = typeof url === 'string' && url.includes('/admin/requests/') && url.includes('/attachment/');
+            const isAttachmentRoute = typeof url === 'string' && url.includes('/requests/') && url.includes('/attachment/');
             downloadBtn.href = isAttachmentRoute
                 ? url + (url.includes('?') ? '&' : '?') + 'download=1'
                 : url;
@@ -4269,7 +4269,7 @@ window.openRejectRequestModal = function(requestId, trackingNumber, residentName
     const submitBtn = document.getElementById('confirmRejectSubmitBtn');
 
     if (form) {
-        form.action = '/admin/requests/' + requestId + '/reject';
+        form.action = '{{ route('admin.requests') }}/' + requestId + '/reject';
     }
     if (trackingEl) {
         trackingEl.textContent = trackingNumber || ('#' + requestId);
