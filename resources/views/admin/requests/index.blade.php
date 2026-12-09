@@ -4036,6 +4036,9 @@
             if (tableCard && !isRealtime) {
                 tableCard.style.opacity = '0.55';
                 tableCard.style.transition = 'opacity 0.15s ease';
+                if (typeof window.startPageLoader === 'function') {
+                    window.startPageLoader(false);
+                }
             }
 
             fetch(url)
@@ -4124,10 +4127,16 @@
                     if (tableCard) {
                         tableCard.style.opacity = '1';
                     }
+                    if (!isRealtime && typeof window.finishPageLoader === 'function') {
+                        window.finishPageLoader();
+                    }
                 })
                 .catch(err => {
                     console.error('AJAX page load error:', err);
                     if (tableCard) tableCard.style.opacity = '1';
+                    if (!isRealtime && typeof window.finishPageLoader === 'function') {
+                        window.finishPageLoader();
+                    }
                 });
         }
         window.loadPageUrl = loadPageUrl;

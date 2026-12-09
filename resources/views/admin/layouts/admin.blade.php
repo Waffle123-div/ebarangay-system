@@ -2783,13 +2783,26 @@
     <!-- Page Transition Loader Script -->
     <script>
     (function () {
-        var bar         = document.getElementById('page-loader-bar');
-        var fill        = document.getElementById('page-loader-fill');
-        var blurOverlay = document.getElementById('page-blur-overlay');
-        var loadTimer   = null;
-        var blurTimer   = null;
+        var bar           = document.getElementById('page-loader-bar');
+        var fill          = document.getElementById('page-loader-fill');
+        var blurOverlay   = document.getElementById('page-blur-overlay');
+        var loadTimer     = null;
+        var blurTimer     = null;
+        var failSafeTimer = null;
+        var finishTimer   = null;
 
-        function startLoader(link) {
+        function isDownloadUrl(url) {
+            var path = (url.pathname || '').toLowerCase();
+            return /\/(download|download-template|export|generate-word)(\/|$)/.test(path)
+                || /\.(docx?|pdf|xlsx?|csv|zip)$/i.test(path);
+        }
+
+        function startLoader(link, withBlur) {
+            if (withBlur === undefined) withBlur = true;
+
+            clearTimeout(finishTimer);
+            clearTimeout(failSafeTimer);
+
             if (bar && fill) {
                 clearTimeout(loadTimer);
                 fill.style.transition = 'none';
@@ -2800,14 +2813,19 @@
                         fill.style.transition = 'width 0.4s cubic-bezier(0.16, 1, 0.3, 1)';
                         fill.style.width = '75%';
                         loadTimer = setTimeout(function () {
-                            fill.style.width = '90%';
+                            if (bar.classList.contains('loading')) {
+                                fill.style.width = '90%';
+                            }
                         }, 1500);
                     });
                 });
             }
 
+            // Safety auto-clear so the top loader bar never stays stuck indefinitely
+            failSafeTimer = setTimeout(finishLoader, 8000);
+
             // Screen blur overlay with slight load animation
-            if (blurOverlay) {
+            if (blurOverlay && withBlur) {
                 clearTimeout(blurTimer);
                 blurOverlay.classList.add('loading');
                 blurTimer = setTimeout(function () {
@@ -2840,15 +2858,24 @@
         }
 
         function finishLoader() {
+            clearTimeout(failSafeTimer);
+            clearTimeout(loadTimer);
+            clearTimeout(finishTimer);
+
             if (bar && fill) {
-                clearTimeout(loadTimer);
-                fill.style.transition = 'width 0.2s ease';
-                fill.style.width = '100%';
-                setTimeout(function () {
+                if (bar.classList.contains('loading')) {
+                    fill.style.transition = 'width 0.2s ease';
+                    fill.style.width = '100%';
+                    finishTimer = setTimeout(function () {
+                        bar.classList.remove('loading');
+                        fill.style.transition = 'none';
+                        fill.style.width = '0%';
+                    }, 300);
+                } else {
                     bar.classList.remove('loading');
                     fill.style.transition = 'none';
                     fill.style.width = '0%';
-                }, 300);
+                }
             }
 
             if (blurOverlay) {
@@ -2863,10 +2890,15 @@
             });
         }
 
-        // Intercept navigation clicks
+        window.startPageLoader = function (withBlur) { startLoader(null, !!withBlur); };
+        window.finishPageLoader = finishLoader;
+
+        // Intercept genuine full-page navigation clicks only
         document.addEventListener('click', function (e) {
+            if (e.defaultPrevented) return;
             var link = e.target.closest('a[href]');
             if (!link) return;
+            if (link.hasAttribute('download') || link.hasAttribute('data-no-loader') || link.hasAttribute('data-bs-toggle')) return;
             var href = link.getAttribute('href');
             if (!href || href === '' || href.startsWith('#') ||
                 href.startsWith('javascript') || link.target === '_blank' ||
@@ -2874,13 +2906,20 @@
             try {
                 var url = new URL(href, window.location.origin);
                 if (url.origin !== window.location.origin) return;
+                if (isDownloadUrl(url)) return;
                 if (url.pathname === window.location.pathname &&
                     url.search  === window.location.search) return;
             } catch (err) { return; }
-            startLoader(link);
+
+            // Wait one microtask so any later click handler that calls e.preventDefault() is respected
+            Promise.resolve().then(function () {
+                if (!e.defaultPrevented) {
+                    startLoader(link, true);
+                }
+            });
         });
 
-        // Finish when new page DOM is ready
+        // Finish when new page DOM is ready or restored from bfcache
         window.addEventListener('pageshow', finishLoader);
         document.addEventListener('DOMContentLoaded', finishLoader);
     })();
