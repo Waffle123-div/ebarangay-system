@@ -61,7 +61,7 @@
 
     @php $recaptchaSiteKey = config('services.recaptcha.site_key'); @endphp
     @if($recaptchaSiteKey)
-        <div class="{{ $ajaxMode ? 'form-group' : 'mb-3 d-flex justify-content-center' }}">
+        <div class="{{ $ajaxMode ? 'form-group' : 'mb-3 d-flex justify-content-center' }}" @if($ajaxMode) style="display: flex; justify-content: center;" @endif>
             @if($ajaxMode)
                 <div id="{{ $formId }}Recaptcha" data-sitekey="{{ $recaptchaSiteKey }}"></div>
             @else

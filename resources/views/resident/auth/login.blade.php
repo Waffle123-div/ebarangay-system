@@ -99,7 +99,7 @@
 
                     <div class="text-center mb-3">
                         <i class="fa-solid fa-house-user text-primary fs-2 mb-2"></i>
-                        <h5 class="fw-bold text-dark mb-1">Welcome Back</h5>
+                        <h5 class="fw-bold text-dark mb-1">Welcome</h5>
                         <p class="text-muted small mb-0">Log in to your resident portal</p>
                     </div>
 

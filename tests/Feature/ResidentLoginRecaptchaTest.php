@@ -19,8 +19,23 @@ class ResidentLoginRecaptchaTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('class="g-recaptcha"', false);
+        $response->assertSee('d-flex justify-content-center', false);
         $response->assertSee('data-sitekey="6LemLRwuAAAAAPYzrDdOn-na4zxddesHAzhUl_Fe"', false);
         $response->assertSee('https://www.google.com/recaptcha/api.js', false);
+        $response->assertDontSee('Welcome Back');
+        $response->assertSee('Welcome');
+    }
+
+    public function test_welcome_modal_centers_recaptcha_and_greets_without_welcome_back(): void
+    {
+        Config::set('services.recaptcha.site_key', '6LemLRwuAAAAAPYzrDdOn-na4zxddesHAzhUl_Fe');
+
+        $response = $this->get('/');
+
+        $response->assertStatus(200);
+        $response->assertDontSee('Welcome Back');
+        $response->assertSee('<h3>Welcome</h3>', false);
+        $response->assertSee('style="display: flex; justify-content: center;"', false);
     }
 
     public function test_resident_login_validation_requires_recaptcha_when_secret_key_active(): void

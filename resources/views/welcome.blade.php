@@ -960,7 +960,7 @@
           <i class="icon-user"></i>
         </div>
         <div>
-          <h3>Welcome Back</h3>
+          <h3>Welcome</h3>
           <p>Log in to your resident portal</p>
         </div>
         <button class="modal-close" id="residentLoginClose" aria-label="Close modal">
