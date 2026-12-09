@@ -152,6 +152,41 @@ class ExampleTest extends TestCase
         $response->assertJson(['reply' => 'Naa ra ko diri, silingan!']);
     }
 
+    public function test_chatbot_uses_flash_lite_with_minimal_thinking_by_default(): void
+    {
+        config([
+            'gemini.api_key' => 'test-gemini-key',
+            'gemini.model'   => 'gemini-3.5-flash-lite',
+        ]);
+
+        \Illuminate\Support\Facades\Http::fake([
+            'https://generativelanguage.googleapis.com/*' => \Illuminate\Support\Facades\Http::response([
+                'candidates' => [
+                    [
+                        'content' => [
+                            'role'  => 'model',
+                            'parts' => [
+                                ['text' => 'Maayong adlaw!'],
+                            ],
+                        ],
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $response = $this->postJson(route('chatbot.message'), [
+            'history' => [
+                ['role' => 'user', 'content' => 'Kumusta?'],
+            ],
+        ]);
+
+        $response->assertStatus(200);
+        \Illuminate\Support\Facades\Http::assertSent(function ($request) {
+            return str_contains($request->url(), '/models/gemini-3.5-flash-lite:generateContent')
+                && ($request['generationConfig']['thinkingConfig']['thinkingLevel'] ?? null) === 'minimal';
+        });
+    }
+
     public function test_landing_page_does_not_contain_news_and_community_concerns_sections(): void
     {
         $response = $this->get('/');

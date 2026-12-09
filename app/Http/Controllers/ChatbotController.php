@@ -72,12 +72,12 @@ EOT;
                 ], 503);
             }
 
-            $primaryModel = trim((string) config('gemini.model', 'gemini-3.8-flash')) ?: 'gemini-3.8-flash';
+            $primaryModel = trim((string) config('gemini.model', 'gemini-3.5-flash-lite')) ?: 'gemini-3.5-flash-lite';
             $candidateModels = array_values(array_unique([
                 $primaryModel,
-                'gemini-3.8-flash',
                 'gemini-3.5-flash-lite',
                 'gemini-3.6-flash',
+                'gemini-3.8-flash',
             ]));
             $baseUrl = rtrim((string) (config('gemini.base_url') ?: 'https://generativelanguage.googleapis.com/v1beta'), '/');
             $timeout = max(5, (int) config('gemini.request_timeout', 30));
@@ -91,6 +91,10 @@ EOT;
                 if (str_starts_with($model, 'gemini-2.5')) {
                     $generationConfig['thinkingConfig'] = [
                         'thinkingBudget' => 0,
+                    ];
+                } elseif (str_starts_with($model, 'gemini-3')) {
+                    $generationConfig['thinkingConfig'] = [
+                        'thinkingLevel' => str_starts_with($model, 'gemini-3.8') ? 'low' : 'minimal',
                     ];
                 }
 

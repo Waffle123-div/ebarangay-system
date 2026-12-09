@@ -52,10 +52,19 @@ class WebSocketService
      */
     public static function broadcast(string $event, array $data = []): bool
     {
-        try {
-            $publishUrl = (string) config('services.websocket.publish_url', 'http://127.0.0.1:8080/publish');
+        $publishUrl = trim((string) config('services.websocket.publish_url', ''));
+        if ($publishUrl === '') {
+            return false;
+        }
 
-            $response = Http::timeout(0.8)
+        // Skip dead localhost WebSocket calls in non-local/cloud environments
+        if (!app()->isLocal() && (str_contains($publishUrl, '127.0.0.1') || str_contains($publishUrl, 'localhost'))) {
+            return false;
+        }
+
+        try {
+            $response = Http::connectTimeout(0.2)
+                ->timeout(0.4)
                 ->withHeaders([
                     'X-WS-Secret' => static::sharedSecret(),
                 ])

@@ -62,7 +62,7 @@ return [
     ],
 
     'websocket' => [
-        'publish_url' => env('WS_PUBLISH_URL', 'http://127.0.0.1:8080/publish'),
+        'publish_url' => env('WS_PUBLISH_URL', env('APP_ENV', 'local') === 'local' ? 'http://127.0.0.1:8080/publish' : ''),
         'secret' => env('WS_PUBLISH_SECRET'),
     ],
 

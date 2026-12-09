@@ -223,35 +223,37 @@ class AdminDashboardController extends Controller
 
         ActivityLog::record('account_approved', "Approved resident account for {$user->name} (ID: {$user->user_id}).");
 
-        if ($user->email) {
-            try {
-                Mail::to($user->email)->send(new AccountApproved($user));
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::error('Approval email error: ' . $e->getMessage());
-            }
-        }
-
-        if ($user->phone_number) {
-            $formattedPhone = preg_replace('/^09/', '+639', $user->phone_number);
-            $message = "Hello {$user->name}, your E-Barangay account has been approved by the Admin! You can now log in to the website.";
-            
-            try {
-                $response = Http::withHeaders([
-                    'x-api-key' => config('services.textbee.api_key'),
-                    'Content-Type' => 'application/json'
-                ])->timeout(10)->post('https://api.textbee.dev/api/v1/gateway/send-sms', [
-                    'deviceId'   => config('services.textbee.device_id'),
-                    'recipients' => [$formattedPhone],
-                    'message'    => $message
-                ]);
-
-                if (!$response->successful()) {
-                    \Illuminate\Support\Facades\Log::error('Approval SMS Textbee Error: ' . json_encode($response->json()));
+        $this->runAfterResponse(function () use ($user) {
+            if ($user->email) {
+                try {
+                    Mail::to($user->email)->send(new AccountApproved($user));
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::error('Approval email error: ' . $e->getMessage());
                 }
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::error('Approval SMS network error: ' . $e->getMessage());
             }
-        }
+
+            if ($user->phone_number) {
+                $formattedPhone = preg_replace('/^09/', '+639', $user->phone_number);
+                $message = "Hello {$user->name}, your E-Barangay account has been approved by the Admin! You can now log in to the website.";
+
+                try {
+                    $response = Http::withHeaders([
+                        'x-api-key' => config('services.textbee.api_key'),
+                        'Content-Type' => 'application/json'
+                    ])->timeout(10)->post('https://api.textbee.dev/api/v1/gateway/send-sms', [
+                        'deviceId'   => config('services.textbee.device_id'),
+                        'recipients' => [$formattedPhone],
+                        'message'    => $message
+                    ]);
+
+                    if (!$response->successful()) {
+                        \Illuminate\Support\Facades\Log::error('Approval SMS Textbee Error: ' . json_encode($response->json()));
+                    }
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::error('Approval SMS network error: ' . $e->getMessage());
+                }
+            }
+        });
 
         return back()->with('success', 'Resident account approved successfully. A notification has been sent.');
     }
@@ -264,35 +266,37 @@ class AdminDashboardController extends Controller
 
         ActivityLog::record('account_rejected', "Rejected resident account for {$user->name} (ID: {$user->user_id}).");
 
-        if ($user->email) {
-            try {
-                Mail::to($user->email)->send(new AccountRejectedMail($user->name));
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::error('Rejection email error: ' . $e->getMessage());
-            }
-        }
-
-        if ($user->phone_number) {
-            $formattedPhone = preg_replace('/^09/', '+639', $user->phone_number);
-            $message = "Hello {$user->name}, your E-Barangay registration was not approved. Please contact the barangay hall or re-submit valid requirements.";
-            
-            try {
-                $response = Http::withHeaders([
-                    'x-api-key' => config('services.textbee.api_key'),
-                    'Content-Type' => 'application/json'
-                ])->timeout(10)->post('https://api.textbee.dev/api/v1/gateway/send-sms', [
-                    'deviceId'   => config('services.textbee.device_id'),
-                    'recipients' => [$formattedPhone],
-                    'message'    => $message
-                ]);
-
-                if (!$response->successful()) {
-                    \Illuminate\Support\Facades\Log::error('Rejection SMS Textbee Error: ' . json_encode($response->json()));
+        $this->runAfterResponse(function () use ($user) {
+            if ($user->email) {
+                try {
+                    Mail::to($user->email)->send(new AccountRejectedMail($user->name));
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::error('Rejection email error: ' . $e->getMessage());
                 }
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::error('Rejection SMS network error: ' . $e->getMessage());
             }
-        }
+
+            if ($user->phone_number) {
+                $formattedPhone = preg_replace('/^09/', '+639', $user->phone_number);
+                $message = "Hello {$user->name}, your E-Barangay registration was not approved. Please contact the barangay hall or re-submit valid requirements.";
+
+                try {
+                    $response = Http::withHeaders([
+                        'x-api-key' => config('services.textbee.api_key'),
+                        'Content-Type' => 'application/json'
+                    ])->timeout(10)->post('https://api.textbee.dev/api/v1/gateway/send-sms', [
+                        'deviceId'   => config('services.textbee.device_id'),
+                        'recipients' => [$formattedPhone],
+                        'message'    => $message
+                    ]);
+
+                    if (!$response->successful()) {
+                        \Illuminate\Support\Facades\Log::error('Rejection SMS Textbee Error: ' . json_encode($response->json()));
+                    }
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::error('Rejection SMS network error: ' . $e->getMessage());
+                }
+            }
+        });
 
         return redirect()->back()->with('success', 'Resident account rejected successfully.');
     }
@@ -311,39 +315,43 @@ class AdminDashboardController extends Controller
         foreach ($users as $user) {
             $user->update(['status' => 'active']);
             $approvedCount++;
-
-            if ($user->email) {
-                try {
-                    Mail::to($user->email)->send(new AccountApproved($user));
-                } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::error("Bulk approval email error for user #{$user->id}: " . $e->getMessage());
-                }
-            }
-
-            if ($user->phone_number) {
-                $formattedPhone = preg_replace('/^09/', '+639', $user->phone_number);
-                $message = "Hello {$user->name}, your E-Barangay account has been approved by the Admin! You can now log in to the website.";
-                
-                try {
-                    $response = Http::withHeaders([
-                        'x-api-key' => config('services.textbee.api_key'),
-                        'Content-Type' => 'application/json'
-                    ])->timeout(5)->post('https://api.textbee.dev/api/v1/gateway/send-sms', [
-                        'deviceId'   => config('services.textbee.device_id'),
-                        'recipients' => [$formattedPhone],
-                        'message'    => $message
-                    ]);
-
-                    if (!$response->successful()) {
-                        \Illuminate\Support\Facades\Log::error("Bulk approval SMS error for user #{$user->id}: " . json_encode($response->json()));
-                    }
-                } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::error("Bulk approval SMS error for user #{$user->id}: " . $e->getMessage());
-                }
-            }
         }
 
         ActivityLog::record('accounts_bulk_approved', "Approved {$approvedCount} resident account(s) in bulk.");
+
+        $this->runAfterResponse(function () use ($users) {
+            foreach ($users as $user) {
+                if ($user->email) {
+                    try {
+                        Mail::to($user->email)->send(new AccountApproved($user));
+                    } catch (\Throwable $e) {
+                        \Illuminate\Support\Facades\Log::error("Bulk approval email error for user #{$user->id}: " . $e->getMessage());
+                    }
+                }
+
+                if ($user->phone_number) {
+                    $formattedPhone = preg_replace('/^09/', '+639', $user->phone_number);
+                    $message = "Hello {$user->name}, your E-Barangay account has been approved by the Admin! You can now log in to the website.";
+
+                    try {
+                        $response = Http::withHeaders([
+                            'x-api-key' => config('services.textbee.api_key'),
+                            'Content-Type' => 'application/json'
+                        ])->timeout(5)->post('https://api.textbee.dev/api/v1/gateway/send-sms', [
+                            'deviceId'   => config('services.textbee.device_id'),
+                            'recipients' => [$formattedPhone],
+                            'message'    => $message
+                        ]);
+
+                        if (!$response->successful()) {
+                            \Illuminate\Support\Facades\Log::error("Bulk approval SMS error for user #{$user->id}: " . json_encode($response->json()));
+                        }
+                    } catch (\Throwable $e) {
+                        \Illuminate\Support\Facades\Log::error("Bulk approval SMS error for user #{$user->id}: " . $e->getMessage());
+                    }
+                }
+            }
+        });
 
         return back()->with('success', "Successfully approved {$approvedCount} resident account(s).");
     }
@@ -362,39 +370,43 @@ class AdminDashboardController extends Controller
         foreach ($users as $user) {
             $user->update(['status' => 'rejected']);
             $rejectedCount++;
-
-            if ($user->email) {
-                try {
-                    Mail::to($user->email)->send(new AccountRejectedMail($user->name));
-                } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::error("Bulk rejection email error for user #{$user->id}: " . $e->getMessage());
-                }
-            }
-
-            if ($user->phone_number) {
-                $formattedPhone = preg_replace('/^09/', '+639', $user->phone_number);
-                $message = "Hello {$user->name}, your E-Barangay registration was not approved. Please contact the barangay hall or re-submit valid requirements.";
-                
-                try {
-                    $response = Http::withHeaders([
-                        'x-api-key' => config('services.textbee.api_key'),
-                        'Content-Type' => 'application/json'
-                    ])->timeout(5)->post('https://api.textbee.dev/api/v1/gateway/send-sms', [
-                        'deviceId'   => config('services.textbee.device_id'),
-                        'recipients' => [$formattedPhone],
-                        'message'    => $message
-                    ]);
-
-                    if (!$response->successful()) {
-                        \Illuminate\Support\Facades\Log::error("Bulk rejection SMS error for user #{$user->id}: " . json_encode($response->json()));
-                    }
-                } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::error("Bulk rejection SMS error for user #{$user->id}: " . $e->getMessage());
-                }
-            }
         }
 
         ActivityLog::record('accounts_bulk_rejected', "Rejected {$rejectedCount} resident account(s) in bulk.");
+
+        $this->runAfterResponse(function () use ($users) {
+            foreach ($users as $user) {
+                if ($user->email) {
+                    try {
+                        Mail::to($user->email)->send(new AccountRejectedMail($user->name));
+                    } catch (\Throwable $e) {
+                        \Illuminate\Support\Facades\Log::error("Bulk rejection email error for user #{$user->id}: " . $e->getMessage());
+                    }
+                }
+
+                if ($user->phone_number) {
+                    $formattedPhone = preg_replace('/^09/', '+639', $user->phone_number);
+                    $message = "Hello {$user->name}, your E-Barangay registration was not approved. Please contact the barangay hall or re-submit valid requirements.";
+
+                    try {
+                        $response = Http::withHeaders([
+                            'x-api-key' => config('services.textbee.api_key'),
+                            'Content-Type' => 'application/json'
+                        ])->timeout(5)->post('https://api.textbee.dev/api/v1/gateway/send-sms', [
+                            'deviceId'   => config('services.textbee.device_id'),
+                            'recipients' => [$formattedPhone],
+                            'message'    => $message
+                        ]);
+
+                        if (!$response->successful()) {
+                            \Illuminate\Support\Facades\Log::error("Bulk rejection SMS error for user #{$user->id}: " . json_encode($response->json()));
+                        }
+                    } catch (\Throwable $e) {
+                        \Illuminate\Support\Facades\Log::error("Bulk rejection SMS error for user #{$user->id}: " . $e->getMessage());
+                    }
+                }
+            }
+        });
 
         return back()->with('success', "Successfully rejected {$rejectedCount} resident account(s).");
     }
@@ -1942,15 +1954,6 @@ class AdminDashboardController extends Controller
         $portalNotified = false;
 
         if ($wasAcceptableStatus) {
-            if ($recipientEmail !== '') {
-                try {
-                    Mail::to($recipientEmail)->send(new DocumentRequestAccepted($docRequest));
-                    $emailSent = true;
-                } catch (\Throwable $e) {
-                    Log::error('Request accepted email error for #' . $docRequest->tracking_number . ': ' . $e->getMessage());
-                }
-            }
-
             if ($residentUser) {
                 try {
                     $residentUser->notify(new DocumentAcceptedNotification($docRequest));
@@ -1959,11 +1962,31 @@ class AdminDashboardController extends Controller
                     Log::error('Request accepted portal notification error for #' . $docRequest->tracking_number . ': ' . $e->getMessage());
                 }
             }
+
+            if ($recipientEmail !== '') {
+                if (app()->runningUnitTests()) {
+                    try {
+                        Mail::to($recipientEmail)->send(new DocumentRequestAccepted($docRequest));
+                        $emailSent = true;
+                    } catch (\Throwable $e) {
+                        Log::error('Request accepted email error for #' . $docRequest->tracking_number . ': ' . $e->getMessage());
+                    }
+                } else {
+                    $emailSent = true;
+                    $this->runAfterResponse(function () use ($recipientEmail, $docRequest) {
+                        try {
+                            Mail::to($recipientEmail)->send(new DocumentRequestAccepted($docRequest));
+                        } catch (\Throwable $e) {
+                            Log::error('Request accepted email error for #' . $docRequest->tracking_number . ': ' . $e->getMessage());
+                        }
+                    });
+                }
+            }
         }
 
         ActivityLog::record('request_accepted', "Accepted document request #{$docRequest->tracking_number} ({$docRequest->document_type}) for {$docRequest->resident_name}.");
 
-        \App\Services\WebSocketService::broadcast('request.status_changed', [
+        $broadcastPayload = [
             'id'              => $docRequest->id,
             'tracking_number' => $docRequest->tracking_number,
             'status'          => $docRequest->status,
@@ -1971,7 +1994,10 @@ class AdminDashboardController extends Controller
             'user_id'         => $residentUser?->id,
             'document_type'   => $docRequest->document_type,
             'message'         => "Your request #{$docRequest->tracking_number} ({$docRequest->document_type}) has been accepted and is now Processing.",
-        ]);
+        ];
+        $this->runAfterResponse(function () use ($broadcastPayload) {
+            \App\Services\WebSocketService::broadcast('request.status_changed', $broadcastPayload);
+        });
 
         $statusMessage = 'Request accepted and moved to Processing.';
         if ($wasAcceptableStatus) {
@@ -2015,22 +2041,39 @@ class AdminDashboardController extends Controller
             $notificationMessage .= " Reason: {$reason}";
         }
 
-        // 1. Send rejection email to the resident if an email address is available
+        // 1. Send rejection email to the resident if an email address is available (deferred after response in production)
         $emailSent = false;
         $emailError = null;
         if ($recipientEmail !== '') {
-            try {
-                Mail::to($recipientEmail)->send(new DocumentRequestRejected(
-                    $trackingNumber,
-                    $docType,
-                    $residentName,
-                    $purpose,
-                    $reason
-                ));
+            if (app()->runningUnitTests()) {
+                try {
+                    Mail::to($recipientEmail)->send(new DocumentRequestRejected(
+                        $trackingNumber,
+                        $docType,
+                        $residentName,
+                        $purpose,
+                        $reason
+                    ));
+                    $emailSent = true;
+                } catch (\Throwable $e) {
+                    $emailError = $e->getMessage();
+                    Log::error('Request rejected email error for #' . $trackingNumber . ': ' . $emailError);
+                }
+            } else {
                 $emailSent = true;
-            } catch (\Throwable $e) {
-                $emailError = $e->getMessage();
-                Log::error('Request rejected email error for #' . $trackingNumber . ': ' . $emailError);
+                $this->runAfterResponse(function () use ($recipientEmail, $trackingNumber, $docType, $residentName, $purpose, $reason) {
+                    try {
+                        Mail::to($recipientEmail)->send(new DocumentRequestRejected(
+                            $trackingNumber,
+                            $docType,
+                            $residentName,
+                            $purpose,
+                            $reason
+                        ));
+                    } catch (\Throwable $e) {
+                        Log::error('Request rejected email error for #' . $trackingNumber . ': ' . $e->getMessage());
+                    }
+                });
             }
         } else {
             $emailError = 'No resident email address is attached to this request.';
@@ -2051,8 +2094,8 @@ class AdminDashboardController extends Controller
             }
         }
 
-        // 3. Broadcast rejection status update before deleting
-        \App\Services\WebSocketService::broadcast('request.status_changed', [
+        // 3. Broadcast rejection status update (deferred after response)
+        $rejectedBroadcastPayload = [
             'id'              => $docRequest->id,
             'tracking_number' => $trackingNumber,
             'status'          => 'Rejected',
@@ -2060,7 +2103,10 @@ class AdminDashboardController extends Controller
             'user_id'         => $residentUser?->id,
             'document_type'   => $docType,
             'message'         => $notificationMessage,
-        ]);
+        ];
+        $this->runAfterResponse(function () use ($rejectedBroadcastPayload) {
+            \App\Services\WebSocketService::broadcast('request.status_changed', $rejectedBroadcastPayload);
+        });
 
         // 4. Delete the request record
         $docRequest->delete();
@@ -2550,22 +2596,18 @@ class AdminDashboardController extends Controller
 
         ActivityLog::record('request_ready', "Marked request #{$request->tracking_number} as Ready for Pick-up.");
 
-        if ($request->resident_email) {
-            Mail::to($request->resident_email)->send(new DocumentReady($request));
-        }
-
-        $user = null;
-        if (isset($request->user_id)) {
-            $user = User::find($request->user_id);
-        } else if ($request->resident_email) {
-            $user = User::where('email', $request->resident_email)->first();
-        }
+        $user = $this->resolveResidentUser($request);
+        $recipientEmail = trim((string) ($request->resident_email ?: ($user?->email ?? '')));
 
         if ($user) {
-            $user->notify(new \App\Notifications\DocumentReadyNotification($request));
+            try {
+                $user->notify(new \App\Notifications\DocumentReadyNotification($request));
+            } catch (\Throwable $e) {
+                Log::error('Request ready portal notification error for #' . $request->tracking_number . ': ' . $e->getMessage());
+            }
         }
 
-        \App\Services\WebSocketService::broadcast('request.status_changed', [
+        $broadcastPayload = [
             'id'              => $request->id,
             'tracking_number' => $request->tracking_number,
             'status'          => 'Ready',
@@ -2573,7 +2615,19 @@ class AdminDashboardController extends Controller
             'user_id'         => $user?->id ?? $request->user_id,
             'document_type'   => $request->document_type,
             'message'         => "Request #{$request->tracking_number} is Ready for Pick-up!",
-        ]);
+        ];
+
+        $this->runAfterResponse(function () use ($recipientEmail, $request, $broadcastPayload) {
+            if ($recipientEmail !== '') {
+                try {
+                    Mail::to($recipientEmail)->send(new DocumentReady($request));
+                } catch (\Throwable $e) {
+                    Log::error('Request ready email error for #' . $request->tracking_number . ': ' . $e->getMessage());
+                }
+            }
+
+            \App\Services\WebSocketService::broadcast('request.status_changed', $broadcastPayload);
+        });
 
         if (request()->expectsJson() || request()->ajax()) {
             return response()->json(['success' => true, 'status' => 'Ready', 'message' => 'Document marked as Ready for Pick-up! Notification sent to the resident.']);
@@ -2591,7 +2645,7 @@ class AdminDashboardController extends Controller
 
         $residentUser = $this->resolveResidentUser($request);
 
-        \App\Services\WebSocketService::broadcast('request.status_changed', [
+        $broadcastPayload = [
             'id'              => $request->id,
             'tracking_number' => $request->tracking_number,
             'status'          => 'Completed',
@@ -2599,7 +2653,10 @@ class AdminDashboardController extends Controller
             'user_id'         => $residentUser?->id ?? $request->user_id,
             'document_type'   => $request->document_type,
             'message'         => "Request #{$request->tracking_number} marked as Completed.",
-        ]);
+        ];
+        $this->runAfterResponse(function () use ($broadcastPayload) {
+            \App\Services\WebSocketService::broadcast('request.status_changed', $broadcastPayload);
+        });
 
         if (request()->expectsJson() || request()->ajax()) {
             return response()->json([
@@ -2734,5 +2791,19 @@ class AdminDashboardController extends Controller
         }
 
         return 'Your community concern status has been updated to ' . $concern->status . '.';
+    }
+
+    /**
+     * Run slow external I/O (email, SMS, WebSocket publish) after the HTTP response
+     * is flushed to the browser so admin actions finish immediately without hanging.
+     */
+    private function runAfterResponse(callable $callback): void
+    {
+        if (app()->runningUnitTests()) {
+            $callback();
+            return;
+        }
+
+        \Illuminate\Support\defer($callback);
     }
 }

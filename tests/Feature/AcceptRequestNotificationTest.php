@@ -215,4 +215,51 @@ class AcceptRequestNotificationTest extends TestCase
         ]);
         $this->assertCount(1, $resident->fresh()->unreadNotifications);
     }
+
+    public function test_marking_request_ready_succeeds_and_notifies_portal_even_when_mail_throws(): void
+    {
+        $resident = User::create([
+            'user_id'           => 'RES-' . strtoupper(substr(uniqid(), -6)) . rand(10, 99),
+            'name'              => 'Rosa Lim',
+            'first_name'        => 'Rosa',
+            'last_name'         => 'Lim',
+            'email'             => 'rosa_ready_' . uniqid() . '@example.com',
+            'email_verified_at' => now(),
+            'security_pin'      => bcrypt('1234'),
+            'password'          => bcrypt('Password123!'),
+            'role'              => 'resident',
+            'status'            => 'active',
+        ]);
+
+        $docRequest = DocumentRequest::create([
+            'user_id'         => $resident->id,
+            'tracking_number' => 'REQ-RDY-' . rand(1000, 9999),
+            'first_name'      => 'ROSA',
+            'last_name'       => 'LIM',
+            'resident_email'  => $resident->email,
+            'document_type'   => 'Barangay Clearance',
+            'purpose'         => 'EMPLOYMENT',
+            'status'          => 'Processing',
+        ]);
+
+        Mail::shouldReceive('to')
+            ->once()
+            ->with($resident->email)
+            ->andThrow(new \RuntimeException('SMTP timeout'));
+
+        $response = $this->actingAs($this->admin)
+            ->patchJson(route('admin.requests.ready', $docRequest->id));
+
+        $response->assertOk()
+            ->assertJson([
+                'success' => true,
+                'status'  => 'Ready',
+            ]);
+
+        $this->assertDatabaseHas('document_requests', [
+            'id'     => $docRequest->id,
+            'status' => 'Ready',
+        ]);
+        $this->assertCount(1, $resident->fresh()->unreadNotifications);
+    }
 }
