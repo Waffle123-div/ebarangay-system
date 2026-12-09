@@ -382,7 +382,7 @@
                         <th class="ps-3 ps-md-4 py-3 border-0 text-center" style="width: 44px; min-width: 44px;">
                             <input class="form-check-input" type="checkbox" id="selectAllDocs" title="Select All">
                         </th>
-                        <th class="py-3 border-0" style="min-width: 200px;">DOCUMENT NAME & DETAILS</th>
+                        <th class="py-3 border-0" style="min-width: 240px;">DOCUMENT NAME & DETAILS</th>
                         <th class="py-3 border-0 text-center" style="width: 100px; min-width: 90px;">STANDARD FEE</th>
                         <th class="py-3 border-0 text-center" style="width: 120px; min-width: 110px;">PROCESSING TIME</th>
                         <th class="py-3 border-0" style="min-width: 190px;">WORD TEMPLATE</th>
@@ -407,16 +407,14 @@
                                 <input class="form-check-input doc-checkbox" type="checkbox" value="{{ $doc->id }}" data-name="{{ $doc->name }}">
                             </td>
                             <td class="py-3">
-                                <div class="d-flex align-items-center gap-2.5">
-                                    <div class="rounded-3 d-flex align-items-center justify-content-center fw-bold flex-shrink-0"
-                                         style="width: 38px; height: 38px; background: {{ $doc->is_active ? 'rgba(43, 108, 176, 0.12)' : '#f3f4f6' }}; color: {{ $doc->is_active ? '#18365D' : '#9ca3af' }};">
+                                <div class="d-flex align-items-center gap-3">
                                     <div class="rounded-3 d-flex align-items-center justify-content-center fw-bold flex-shrink-0 doc-type-row-icon {{ $doc->is_active ? 'is-active' : 'is-inactive' }}"
                                          style="width: 38px; height: 38px;">
                                         <i class="fa-solid fa-file-lines"></i>
                                     </div>
-                                    <div class="min-w-0" style="max-width: 260px;">
-                                        <div class="fw-bold text-dark mb-0.5 d-flex align-items-center gap-1.5 flex-wrap">
-                                            <span class="text-truncate" title="{{ $doc->name }}">{{ $doc->name }}</span>
+                                    <div class="min-w-0 flex-grow-1" style="max-width: 280px;">
+                                        <div class="fw-bold text-dark mb-1 d-flex align-items-center gap-2 flex-wrap">
+                                            <span title="{{ $doc->name }}">{{ $doc->name }}</span>
                                             @if($doc->template_file)
                                                 <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-1.5 py-0" style="font-size: 9.5px;" title="Template: {{ basename($doc->template_file) }}">
                                                     <i class="fa-solid fa-file-word me-0.5"></i> Template
@@ -555,14 +553,12 @@
                     <div class="d-flex justify-content-between align-items-start gap-2 mb-2 pb-2 border-bottom">
                         <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
                             <input class="form-check-input doc-checkbox mt-0 flex-shrink-0" type="checkbox" value="{{ $doc->id }}" data-name="{{ $doc->name }}">
-                            <div class="rounded-3 d-flex align-items-center justify-content-center fw-bold flex-shrink-0"
-                                 style="width: 36px; height: 36px; background: {{ $doc->is_active ? 'rgba(43, 108, 176, 0.12)' : '#e2e8f0' }}; color: {{ $doc->is_active ? '#18365D' : '#718096' }};">
                             <div class="rounded-3 d-flex align-items-center justify-content-center fw-bold flex-shrink-0 doc-type-row-icon {{ $doc->is_active ? 'is-active' : 'is-inactive' }}"
                                  style="width: 36px; height: 36px;">
                                 <i class="fa-solid fa-file-lines"></i>
                             </div>
-                            <div class="min-w-0">
-                                <h6 class="fw-bold text-dark mb-0 text-truncate" style="font-size: 14px;">{{ $doc->name }}</h6>
+                            <div class="min-w-0 flex-grow-1">
+                                <h6 class="fw-bold text-dark mb-0" style="font-size: 14px; line-height: 1.3;">{{ $doc->name }}</h6>
                                 <span class="text-muted" style="font-size: 11.5px;">Turnaround: {{ $doc->processing_days ?: '1-2 Days' }}</span>
                             </div>
                         </div>
