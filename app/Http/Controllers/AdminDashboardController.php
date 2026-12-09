@@ -513,30 +513,29 @@ class AdminDashboardController extends Controller
         $request->validate([
             'name'     => 'required|string|max:255',
             'email'    => 'required|email|unique:users,email',
-            'role'     => 'required|in:Admin,Resident',
-            'status'   => 'nullable|in:active,inactive,pending_approval',
+            'role'     => 'nullable|in:Admin',
+            'status'   => 'nullable|in:active,inactive',
             'password' => 'required|string|min:8',
         ]);
 
         $fullName = strtoupper(trim($request->name));
         $nameParts = explode(' ', $fullName);
-        $rolePrefix = ($request->role === 'Admin') ? 'ADM-' : 'USR-';
 
         $user = User::create([
-            'user_id'           => $rolePrefix . rand(10000, 99999),
+            'user_id'           => 'ADM-' . rand(10000, 99999),
             'name'              => $fullName,
             'first_name'        => $nameParts[0] ?? $fullName,
             'last_name'         => count($nameParts) > 1 ? implode(' ', array_slice($nameParts, 1)) : '',
             'email'             => $request->email,
-            'role'              => $request->role,
+            'role'              => 'Admin',
             'status'            => $request->status ?? 'active',
             'password'          => Hash::make($request->password),
             'email_verified_at' => now(),
         ]);
 
-        ActivityLog::record('user_created', "Created new {$user->role} user: {$user->name} ({$user->email}).");
+        ActivityLog::record('user_created', "Created new Admin user: {$user->name} ({$user->email}).");
 
-        return back()->with('success', 'User "' . $user->name . '" has been created successfully.');
+        return back()->with('success', 'Admin user "' . $user->name . '" has been created successfully.');
     }
 
     public function viewUser($id)

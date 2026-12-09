@@ -185,4 +185,49 @@ class AdminAccountApprovalsTest extends TestCase
         // Resident cannot access admin avatar streaming endpoint
         $this->actingAs($resident)->get($expectedUrl)->assertRedirect();
     }
+
+    public function test_user_management_create_user_is_restricted_to_admin_accounts_only(): void
+    {
+        $admin = User::create([
+            'user_id' => 'ADM-' . rand(10000, 99999),
+            'name' => 'Super Admin',
+            'email' => 'super_admin_' . uniqid() . '@example.com',
+            'password' => bcrypt('password123'),
+            'role' => 'Admin',
+            'status' => 'active',
+        ]);
+
+        // UI modal only allows creating Admin accounts
+        $page = $this->actingAs($admin)->get(route('admin.users'));
+        $page->assertStatus(200);
+        $page->assertSee('Create New Admin');
+        $page->assertDontSee('id="createUserRole"', false);
+        $page->assertSee('<input type="hidden" name="role" value="Admin">', false);
+
+        // Backend rejects Resident role on storeUser
+        $rejectResident = $this->actingAs($admin)->post(route('admin.users.store'), [
+            'name' => 'Bypass Resident',
+            'email' => 'bypass_res_' . uniqid() . '@example.com',
+            'role' => 'Resident',
+            'status' => 'active',
+            'password' => 'Password123!',
+        ]);
+        $rejectResident->assertSessionHasErrors('role');
+
+        // Backend creates Admin account cleanly
+        $adminEmail = 'new_admin_' . uniqid() . '@example.com';
+        $createAdmin = $this->actingAs($admin)->post(route('admin.users.store'), [
+            'name' => 'New Barangay Admin',
+            'email' => $adminEmail,
+            'role' => 'Admin',
+            'status' => 'active',
+            'password' => 'Password123!',
+        ]);
+        $createAdmin->assertRedirect();
+        $this->assertDatabaseHas('users', [
+            'email' => $adminEmail,
+            'role' => 'Admin',
+            'status' => 'active',
+        ]);
+    }
 }

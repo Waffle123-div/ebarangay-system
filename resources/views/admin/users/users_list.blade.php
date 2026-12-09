@@ -605,8 +605,8 @@
                         class="btn btn-create-user-header d-inline-flex align-items-center justify-content-center"
                         data-bs-toggle="modal" 
                         data-bs-target="#createUserModal"
-                        aria-label="Create New User">
-                    <span>Create New User</span>
+                        aria-label="Create New Admin">
+                    <span>Create New Admin</span>
                 </button>
             </div>
         </div>
@@ -1098,9 +1098,9 @@
             <div class="modal-header border-0 px-4 pt-4 pb-3" style="background: linear-gradient(135deg, #0F2240 0%, #18365D 100%); border-radius: 1rem 1rem 0 0;">
                 <div>
                     <h5 class="modal-title fw-bold text-white mb-1" id="createUserModalLabel">
-                        <i class="fa-solid fa-user-plus me-2"></i>Create New User
+                        <i class="fa-solid fa-user-shield me-2"></i>Create New Admin
                     </h5>
-                    <p class="text-white-50 small mb-0">Add a new administrator or resident account</p>
+                    <p class="text-white-50 small mb-0">Add a new administrator account (residents register via the portal)</p>
                 </div>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -1123,13 +1123,11 @@
 
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label for="createUserRole" class="form-label fw-bold text-slate-700 small" style="color: #334155;">
+                            <label for="createUserRoleDisplay" class="form-label fw-bold text-slate-700 small" style="color: #334155;">
                                 ROLE <span class="text-danger">*</span>
                             </label>
-                            <select class="form-select" id="createUserRole" name="role" required style="min-height: 44px;">
-                                <option value="Resident" selected>Resident</option>
-                                <option value="Admin">Administrator</option>
-                            </select>
+                            <input type="text" class="form-control bg-light fw-semibold" id="createUserRoleDisplay" value="Administrator" readonly style="min-height: 44px;">
+                            <input type="hidden" name="role" value="Admin">
                         </div>
                         <div class="col-6">
                             <label for="createUserStatus" class="form-label fw-bold text-slate-700 small" style="color: #334155;">
@@ -1137,7 +1135,6 @@
                             </label>
                             <select class="form-select" id="createUserStatus" name="status" style="min-height: 44px;">
                                 <option value="active" selected>Active</option>
-                                <option value="pending_approval">Pending Approval</option>
                                 <option value="inactive">Inactive</option>
                             </select>
                         </div>
@@ -1154,7 +1151,7 @@
                 <div class="modal-footer border-0 px-4 pb-4 pt-1">
                     <button type="button" class="btn btn-light rounded-3 fw-semibold px-4" data-bs-dismiss="modal" style="min-height: 44px;">Cancel</button>
                     <button type="submit" class="btn btn-primary rounded-3 fw-semibold px-4" style="min-height: 44px;">
-                        <i class="fa-solid fa-plus me-1"></i> Create User
+                        <i class="fa-solid fa-plus me-1"></i> Create Admin
                     </button>
                 </div>
             </form>
