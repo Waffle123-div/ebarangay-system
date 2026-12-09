@@ -282,7 +282,6 @@
           <span class="hero-title-highlight">Barangay Documents</span>
           <span class="hero-title-sub">
             <span>Online</span>
-            <span class="hero-sub-pill"><i class="icon-activity"></i> Real-Time</span>
           </span>
         </h1>
 
@@ -291,22 +290,6 @@
           Modernizing public service for all residents of Barangay Cogon East, Carmen, Cebu. 
           Submit certificate requests online, receive instant SMS/email updates, and skip the queue at the barangay hall.
         </p>
-
-        <!-- Feature Trust Pills Row -->
-        <div class="hero-trust-row">
-          <div class="trust-item">
-            <i class="icon-check-circle"></i>
-            <span>Fast 1–2 Day Turnaround</span>
-          </div>
-          <div class="trust-item">
-            <i class="icon-shield-check"></i>
-            <span>RA 10173 Privacy Protected</span>
-          </div>
-          <div class="trust-item">
-            <i class="icon-clock"></i>
-            <span>24/7 Digital Filing</span>
-          </div>
-        </div>
 
         <!-- CTA Buttons -->
         <div class="hero-actions">

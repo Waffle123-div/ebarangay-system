@@ -187,6 +187,61 @@ class ExampleTest extends TestCase
         });
     }
 
+    public function test_chatbot_grounds_system_prompt_in_exact_workflow_and_live_document_catalog(): void
+    {
+        config([
+            'gemini.api_key' => 'test-gemini-key',
+            'gemini.model'   => 'gemini-3.5-flash-lite',
+        ]);
+
+        \App\Models\DocumentType::create([
+            'name'            => 'Barangay Residency Test Cert',
+            'fee'             => 75.00,
+            'processing_days' => '1 Business Day',
+            'requirements'    => ['Valid Government ID', 'Proof of Billing'],
+            'is_active'       => true,
+        ]);
+
+        \App\Models\DocumentType::create([
+            'name'            => 'Disabled Hidden Cert',
+            'fee'             => 999.00,
+            'processing_days' => '5 Business Days',
+            'requirements'    => ['Hidden Doc'],
+            'is_active'       => false,
+        ]);
+
+        \Illuminate\Support\Facades\Http::fake([
+            'https://generativelanguage.googleapis.com/*' => \Illuminate\Support\Facades\Http::response([
+                'candidates' => [
+                    [
+                        'content' => [
+                            'role'  => 'model',
+                            'parts' => [
+                                ['text' => 'Mao ni ang 5 ka steps sa pag-request!'],
+                            ],
+                        ],
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $response = $this->postJson(route('chatbot.message'), [
+            'history' => [
+                ['role' => 'user', 'content' => 'Unsaon pag-request og dokumento ug pila ang bayad?'],
+            ],
+        ]);
+
+        $response->assertStatus(200);
+        \Illuminate\Support\Facades\Http::assertSent(function ($request) {
+            $prompt = (string) ($request['system_instruction']['parts'][0]['text'] ?? '');
+            return str_contains($prompt, 'Step 1 (Document Selection)')
+                && str_contains($prompt, 'Step 4 (Review Request)')
+                && str_contains($prompt, 'Step 5 (Submit Request)')
+                && str_contains($prompt, 'Barangay Residency Test Cert | Fee: ₱75.00 | Processing: 1 Business Day | Requirements: Valid Government ID, Proof of Billing')
+                && !str_contains($prompt, 'Disabled Hidden Cert');
+        });
+    }
+
     public function test_landing_page_does_not_contain_news_and_community_concerns_sections(): void
     {
         $response = $this->get('/');
