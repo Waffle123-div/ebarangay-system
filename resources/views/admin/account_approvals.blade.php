@@ -275,7 +275,14 @@
                         </td>
                         <td class="ps-2 fw-bold text-dark text-start">
                             <div class="d-flex align-items-center">
-                                <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex justify-content-center align-items-center me-2 fw-bold text-uppercase flex-shrink-0" style="width: 32px; height: 32px; font-size: 12px;">
+                                @if($user->admin_profile_picture_url)
+                                    <img src="{{ $user->admin_profile_picture_url }}"
+                                         alt="{{ $user->name }}"
+                                         class="rounded-circle object-fit-cover me-2 flex-shrink-0 border"
+                                         style="width: 32px; height: 32px;"
+                                         onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');">
+                                @endif
+                                <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex justify-content-center align-items-center me-2 fw-bold text-uppercase flex-shrink-0 {{ $user->admin_profile_picture_url ? 'd-none' : '' }}" style="width: 32px; height: 32px; font-size: 12px;">
                                     {{ substr(strip_tags($user->name), 0, 2) }}
                                 </div>
                                 <div class="text-truncate" style="max-width: 160px;">{{ $user->name }}</div>
@@ -354,7 +361,14 @@
                                    value="{{ $user->id }}"
                                    data-name="{{ $user->name }}"
                                    onclick="event.stopPropagation()">
-                            <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex justify-content-center align-items-center fw-bold text-uppercase flex-shrink-0" style="width: 32px; height: 32px; font-size: 12px;">
+                            @if($user->admin_profile_picture_url)
+                                <img src="{{ $user->admin_profile_picture_url }}"
+                                     alt="{{ $user->name }}"
+                                     class="rounded-circle object-fit-cover flex-shrink-0 border"
+                                     style="width: 32px; height: 32px;"
+                                     onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');">
+                            @endif
+                            <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex justify-content-center align-items-center fw-bold text-uppercase flex-shrink-0 {{ $user->admin_profile_picture_url ? 'd-none' : '' }}" style="width: 32px; height: 32px; font-size: 12px;">
                                 {{ substr(strip_tags($user->name), 0, 2) }}
                             </div>
                             <span class="fw-bold text-dark" style="font-size: 14px;">{{ $user->name }}</span>

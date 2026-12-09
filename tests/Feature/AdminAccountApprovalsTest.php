@@ -4,7 +4,8 @@ namespace Tests\Feature;
 
 use Tests\TestCase;
 use App\Models\User;
-
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 
 class AdminAccountApprovalsTest extends TestCase
@@ -141,5 +142,47 @@ class AdminAccountApprovalsTest extends TestCase
 
         $pendingUser->refresh();
         $this->assertSame('rejected', $pendingUser->status);
+    }
+
+    public function test_admin_can_view_resident_profile_pictures_in_user_management_and_avatar_route(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::create([
+            'user_id' => 'ADM-' . rand(10000, 99999),
+            'name' => 'Admin Avatar Viewer',
+            'email' => 'admin_avatar_' . uniqid() . '@example.com',
+            'password' => bcrypt('password123'),
+            'role' => 'Admin',
+            'status' => 'active',
+        ]);
+
+        $avatarPath = UploadedFile::fake()->image('resident_avatar.jpg', 120, 120)->store('profile_pictures', 'public');
+
+        $resident = User::create([
+            'user_id' => 'USR-' . rand(10000, 99999),
+            'name' => 'Maria Clara',
+            'email' => 'maria_avatar_' . uniqid() . '@example.com',
+            'password' => bcrypt('password123'),
+            'role' => 'Resident',
+            'status' => 'active',
+            'profile_picture' => $avatarPath,
+        ]);
+
+        $expectedUrl = route('admin.users.avatar', [
+            'user' => $resident->id,
+            'filename' => basename($avatarPath),
+        ]);
+
+        $listResponse = $this->actingAs($admin)->get(route('admin.users'));
+        $listResponse->assertStatus(200);
+        $listResponse->assertSee('data-avatar-url="' . $expectedUrl . '"', false);
+        $listResponse->assertSee('<img src="' . $expectedUrl . '"', false);
+
+        // Admin can stream resident avatar
+        $this->actingAs($admin)->get($expectedUrl)->assertStatus(200);
+
+        // Resident cannot access admin avatar streaming endpoint
+        $this->actingAs($resident)->get($expectedUrl)->assertRedirect();
     }
 }

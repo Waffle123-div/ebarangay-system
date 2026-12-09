@@ -912,6 +912,7 @@
                         data-zip="{{ $user->zip_code ?? '6005' }}"
                         data-id-type="{{ $user->id_type ?? 'N/A' }}"
                         data-id-doc-url="{{ $user->id_document_url }}"
+                        data-avatar-url="{{ $user->admin_profile_picture_url ?? '' }}"
                         data-selfie-url="{{ $user->selfie_photo ? route('admin.resident.selfie', basename($user->selfie_photo)) : '' }}"
                         data-face-verified="{{ $user->face_verified_at ? \Carbon\Carbon::parse($user->face_verified_at)->format('M d, Y h:i A') : '' }}">
                         <td class="ps-3 text-center py-2.5" style="width: 38px;" onclick="event.stopPropagation()">
@@ -922,7 +923,14 @@
                         </td>
                         <td>
                             <div class="d-flex align-items-center">
-                                <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex justify-content-center align-items-center me-2 fw-bold text-uppercase flex-shrink-0" style="width: 30px; height: 30px; font-size: 11px;">
+                                @if($user->admin_profile_picture_url)
+                                    <img src="{{ $user->admin_profile_picture_url }}"
+                                         alt="{{ $user->name }}"
+                                         class="rounded-circle object-fit-cover me-2 flex-shrink-0 border"
+                                         style="width: 30px; height: 30px;"
+                                         onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');">
+                                @endif
+                                <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex justify-content-center align-items-center me-2 fw-bold text-uppercase flex-shrink-0 {{ $user->admin_profile_picture_url ? 'd-none' : '' }}" style="width: 30px; height: 30px; font-size: 11px;">
                                     {{ substr(strip_tags($user->name), 0, 2) }}
                                 </div>
                                 <div class="fw-bold text-dark text-truncate" style="font-size: 13px; max-width: 140px;" title="{{ $user->name }}">{{ $user->name }}</div>
@@ -1009,6 +1017,7 @@
                      data-zip="{{ $user->zip_code ?? '6005' }}"
                      data-id-type="{{ $user->id_type ?? 'N/A' }}"
                      data-id-doc-url="{{ $user->id_document_url }}"
+                     data-avatar-url="{{ $user->admin_profile_picture_url ?? '' }}"
                      data-selfie-url="{{ $user->selfie_photo ? route('admin.resident.selfie', basename($user->selfie_photo)) : '' }}"
                      data-face-verified="{{ $user->face_verified_at ? \Carbon\Carbon::parse($user->face_verified_at)->format('M d, Y h:i A') : '' }}">
                     {{-- Header: ID + Role + Status --}}
@@ -1038,7 +1047,14 @@
 
                     {{-- User Details --}}
                     <div class="d-flex align-items-center my-2">
-                        <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex justify-content-center align-items-center me-2.5 fw-bold text-uppercase flex-shrink-0" style="width: 38px; height: 38px; font-size: 13px;">
+                        @if($user->admin_profile_picture_url)
+                            <img src="{{ $user->admin_profile_picture_url }}"
+                                 alt="{{ $user->name }}"
+                                 class="rounded-circle object-fit-cover me-2.5 flex-shrink-0 border"
+                                 style="width: 38px; height: 38px;"
+                                 onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');">
+                        @endif
+                        <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex justify-content-center align-items-center me-2.5 fw-bold text-uppercase flex-shrink-0 {{ $user->admin_profile_picture_url ? 'd-none' : '' }}" style="width: 38px; height: 38px; font-size: 13px;">
                             {{ substr(strip_tags($user->name), 0, 2) }}
                         </div>
                         <div class="min-w-0 flex-grow-1">
@@ -1582,7 +1598,24 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // Populate View Section
         document.getElementById('viewUserIdLabel').textContent = dataset.userIdCode || ('USR-' + String(id).padStart(5, '0'));
-        document.getElementById('viewUserAvatar').textContent = name.substring(0, 2).toUpperCase();
+        const viewAvatarEl = document.getElementById('viewUserAvatar');
+        const initials = name.substring(0, 2).toUpperCase();
+        const avatarUrl = dataset.avatarUrl || '';
+        if (viewAvatarEl) {
+            if (avatarUrl) {
+                viewAvatarEl.innerHTML = '';
+                const img = document.createElement('img');
+                img.src = avatarUrl;
+                img.alt = name;
+                img.className = 'w-100 h-100 rounded-circle object-fit-cover';
+                img.onerror = function () {
+                    viewAvatarEl.textContent = initials;
+                };
+                viewAvatarEl.appendChild(img);
+            } else {
+                viewAvatarEl.textContent = initials;
+            }
+        }
         document.getElementById('viewUserName').textContent = name;
         document.getElementById('viewUserEmail').textContent = email;
         document.getElementById('viewUserPhone').textContent = phone || 'No phone provided';

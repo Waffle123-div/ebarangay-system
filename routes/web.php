@@ -85,6 +85,7 @@ Route::prefix($adminPrefix)->name('admin.')->middleware(['auth', AdminMiddleware
     // Profile Routes
     Route::get('/profile', [AdminDashboardController::class, 'profile'])->name('profile');
     Route::get('/profile/avatar/{filename?}', [AdminDashboardController::class, 'showAvatar'])->name('profile.avatar');
+    Route::get('/users/{user}/avatar/{filename?}', [AdminDashboardController::class, 'showUserAvatar'])->name('users.avatar');
     Route::post('/profile/update', [AdminDashboardController::class, 'updateProfile'])->name('profile.update');
 
     // Secure Resident Selfie, ID Document, & Attachment Routes for Staff

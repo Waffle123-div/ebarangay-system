@@ -1024,6 +1024,20 @@ class AdminDashboardController extends Controller
         );
     }
 
+    /**
+     * Stream any user's profile picture for authenticated administrators.
+     */
+    public function showUserAvatar(User $user, ?string $filename = null, StoredFileService $storedFileService = null)
+    {
+        $storedFileService = $storedFileService ?: app(StoredFileService::class);
+
+        return $storedFileService->serve(
+            $user->profile_picture,
+            ['profile_pictures'],
+            'Profile picture not found.'
+        );
+    }
+
     public function updateProfile(Request $request)
     {
         $user = auth()->user();

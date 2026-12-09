@@ -217,4 +217,27 @@ class User extends Authenticatable implements MustVerifyEmail
 
         return \Illuminate\Support\Facades\Storage::disk(\App\Services\StoredFileService::uploadDisk('public'))->url($path);
     }
+
+    /**
+     * Get the admin-accessible URL for viewing any user's profile picture.
+     */
+    public function getAdminProfilePictureUrlAttribute(): ?string
+    {
+        $path = $this->profile_picture;
+        if (!$path) {
+            return null;
+        }
+
+        if (filter_var($path, FILTER_VALIDATE_URL) || str_starts_with($path, 'data:image/')) {
+            return $path;
+        }
+
+        $safeBase = basename(str_replace('\\', '/', $path));
+
+        if (\Illuminate\Support\Facades\Route::has('admin.users.avatar')) {
+            return route('admin.users.avatar', ['user' => $this->id, 'filename' => $safeBase]);
+        }
+
+        return $this->profile_picture_url;
+    }
 }
