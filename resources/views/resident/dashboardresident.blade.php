@@ -618,9 +618,15 @@
                         <i class="fa-solid fa-shield-halved fs-4"></i>
                     </div>
                     <h5 class="modal-title fw-bold mb-0">Set Up Your Security PIN</h5>
-                    <p class="small text-muted mb-0 mt-2 text-center">Create a 6-digit PIN for faster, secure logins to the E-Barangay system.</p>
+                    <p class="small text-muted mb-0 mt-2 text-center">Create a 6-digit PIN to protect your E-Barangay account.</p>
                 </div>
                 <div class="modal-body p-4">
+                    <div class="alert alert-warning border border-warning border-opacity-25 bg-warning bg-opacity-10 small rounded-3 d-flex align-items-start gap-2 mb-3 text-start" role="note">
+                        <i class="fa-solid fa-triangle-exclamation text-warning mt-0.5 flex-shrink-0"></i>
+                        <div>
+                            <strong>Remember your PIN:</strong> You will need this 6-digit PIN to unlock your account whenever your session auto-locks due to inactivity.
+                        </div>
+                    </div>
                     <form action="{{ route('resident.pin.setup') }}" method="POST" id="pinSetupForm">
                         @csrf
                         <div class="mb-3">
