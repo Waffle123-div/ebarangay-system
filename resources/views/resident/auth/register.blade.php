@@ -1711,8 +1711,41 @@
             }
         });
 
+        function markFieldError(el, message = 'This field is required.') {
+            if (!el) return;
+            el.classList.add('field-error', 'is-invalid');
+
+            const anchor = el.closest('.position-relative, .form-check') || el;
+            const parent = anchor.parentElement;
+            if (!parent) return;
+
+            const existingMsg = parent.querySelector('.reg-required-msg');
+            if (existingMsg) {
+                existingMsg.innerHTML = `<i class="fa-solid fa-circle-exclamation me-1"></i> ${message}`;
+                return;
+            }
+
+            const msgEl = document.createElement('div');
+            msgEl.className = 'invalid-feedback d-block small mt-1 reg-required-msg';
+            msgEl.innerHTML = `<i class="fa-solid fa-circle-exclamation me-1"></i> ${message}`;
+            anchor.insertAdjacentElement('afterend', msgEl);
+        }
+
+        function clearSingleFieldError(el) {
+            if (!el) return;
+            el.classList.remove('field-error', 'is-invalid');
+            const anchor = el.closest('.position-relative, .form-check') || el;
+            anchor.parentElement?.querySelectorAll('.reg-required-msg').forEach(msg => msg.remove());
+        }
+
         function validateStep(step) {
             clearErrors();
+            let firstInvalid = null;
+
+            const flagInvalid = (el, message = 'This field is required.') => {
+                markFieldError(el, message);
+                if (!firstInvalid && el) firstInvalid = el;
+            };
 
             if (step === 1) {
                 const required = [
@@ -1731,18 +1764,23 @@
                 for (const f of required) {
                     const el = document.querySelector(`[name="${f.name}"]`);
                     if (!el || !el.value.trim()) {
-                        el.classList.add('field-error');
-                        el.focus();
-                        showAlert(`Please fill in the ${f.label} field.`);
-                        return false;
+                        flagInvalid(el, 'This field is required.');
                     }
                 }
 
-                // Validate age value
-                const ageVal = parseInt(document.querySelector('[name="age"]').value, 10);
-                if (isNaN(ageVal) || ageVal < 0 || ageVal > 150) {
-                    document.querySelector('[name="age"]').classList.add('field-error');
-                    showAlert('Please enter a valid age between 0 and 150.');
+                // Validate age value when present
+                const ageEl = document.querySelector('[name="age"]');
+                if (ageEl && ageEl.value.trim() !== '') {
+                    const ageVal = parseInt(ageEl.value, 10);
+                    if (isNaN(ageVal) || ageVal < 0 || ageVal > 150) {
+                        flagInvalid(ageEl, 'Please enter a valid age between 0 and 150.');
+                    }
+                }
+
+                if (firstInvalid) {
+                    firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    firstInvalid.focus({ preventScroll: true });
+                    showAlert('Please fill in all required fields highlighted below.');
                     return false;
                 }
 
@@ -1752,49 +1790,46 @@
             if (step === 2) {
                 // Validate contact info (phone/email) — at least one required
                 @if(!$viaGoogle)
-                const phone = document.querySelector('[name="phone_number"]').value.trim();
+                const phoneEl = document.querySelector('[name="phone_number"]');
+                const emailEl = document.querySelector('[name="email"]');
+                const phone = (phoneEl?.value || '').trim();
                 const cleanPhone = phone.replace(/[^0-9]/g, '');
-                const email = document.querySelector('[name="email"]').value.trim();
+                const email = (emailEl?.value || '').trim();
 
                 if (!cleanPhone && !email) {
-                    document.querySelector('[name="phone_number"]').classList.add('field-error');
-                    showAlert('Please provide a mobile number or email address.');
-                    return false;
+                    flagInvalid(phoneEl, 'This field is required (or provide an email address).');
+                    flagInvalid(emailEl, 'This field is required (or provide a mobile number).');
+                } else {
+                    if (cleanPhone && (cleanPhone.length < 10 || cleanPhone.length > 11)) {
+                        flagInvalid(phoneEl, 'Please enter a valid mobile number (e.g. 09XXXXXXXXX).');
+                    }
+                    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                        flagInvalid(emailEl, 'Please enter a valid email address.');
+                    }
                 }
 
-                if (cleanPhone && (cleanPhone.length < 10 || cleanPhone.length > 11)) {
-                    document.querySelector('[name="phone_number"]').classList.add('field-error');
-                    showAlert('Please enter a valid mobile number (e.g. 09XXXXXXXXX).');
-                    return false;
-                }
-
-                if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-                    document.querySelector('[name="email"]').classList.add('field-error');
-                    showAlert('Please enter a valid email address.');
-                    return false;
-                }
-                @endif
-
-                // Validate password
-                @if($viaGoogle)
-                    // Google users don't set a password — skip password validation
-                @else
                 const pwd = document.getElementById('regPassword');
                 const confirm = document.getElementById('regPasswordConfirm');
 
-                if (!pwd.value || pwd.value.length < 8) {
-                    pwd.classList.add('field-error');
-                    pwd.focus();
-                    showAlert('Password must be at least 8 characters.');
-                    return false;
+                if (!pwd || !pwd.value) {
+                    flagInvalid(pwd, 'This field is required.');
+                } else if (pwd.value.length < 8) {
+                    flagInvalid(pwd, 'Password must be at least 8 characters.');
                 }
 
-                if (pwd.value !== confirm.value) {
-                    confirm.classList.add('field-error', 'is-invalid');
-                    confirm.focus();
-                    return false;
+                if (!confirm || !confirm.value) {
+                    flagInvalid(confirm, 'This field is required.');
+                } else if (pwd && pwd.value !== confirm.value) {
+                    flagInvalid(confirm, 'Passwords do not match.');
                 }
                 @endif
+
+                if (firstInvalid) {
+                    firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    firstInvalid.focus({ preventScroll: true });
+                    showAlert('Please complete all required fields highlighted below.');
+                    return false;
+                }
 
                 return true;
             }
@@ -1803,48 +1838,49 @@
                 const idType = document.getElementById('idTypeSelect');
                 const idFile = document.getElementById('idUploadInput');
 
-                if (!idType.value) {
-                    idType.classList.add('field-error');
-                    idType.focus();
-                    showAlert('Please select an ID type.');
-                    return false;
+                if (!idType || !idType.value) {
+                    flagInvalid(idType, 'This field is required.');
                 }
 
-                if (!idFile.files.length) {
-                    idFile.classList.add('field-error');
-                    idFile.focus();
-                    showAlert('Please upload your ID document.');
-                    return false;
-                }
-
-                // Validate file size (10MB max)
-                if (idFile.files[0].size > 10 * 1024 * 1024) {
-                    idFile.classList.add('field-error');
-                    showAlert('File is too large. Maximum size is 10MB.');
-                    return false;
+                if (!idFile || !idFile.files.length) {
+                    flagInvalid(idFile, 'This field is required.');
+                } else if (idFile.files[0].size > 10 * 1024 * 1024) {
+                    flagInvalid(idFile, 'File is too large. Maximum size is 10MB.');
                 }
 
                 // Face verification check
                 const selfieData = document.getElementById('selfiePhotoInput')?.value;
                 const selfieFile = document.getElementById('selfieUploadInput')?.files;
                 if (!selfieData && (!selfieFile || !selfieFile.length)) {
+                    const selfieAlertTarget = document.getElementById('facePromptState') || document.getElementById('selfieUploadFallbackBox');
+                    if (selfieAlertTarget) {
+                        selfieAlertTarget.classList.add('field-error');
+                    }
+                    if (!firstInvalid) {
+                        firstInvalid = selfieAlertTarget;
+                    }
                     showAlert('Please take a live face photo or upload a selfie for identity verification.');
-                    return false;
                 }
 
                 // Privacy check
                 const privacy = document.getElementById('agreePrivacy');
                 if (!privacy || !privacy.checked) {
-                    if (privacy) privacy.classList.add('is-invalid');
-                    showAlert('Please read and agree to the Data Privacy Act notice.');
-                    return false;
+                    flagInvalid(privacy, 'This field is required.');
                 }
 
                 // Terms check
                 const terms = document.getElementById('agreeTerms');
                 if (!terms || !terms.checked) {
-                    if (terms) terms.classList.add('is-invalid');
-                    showAlert('Please agree to the Terms and Conditions.');
+                    flagInvalid(terms, 'This field is required.');
+                }
+
+                if (firstInvalid || (!selfieData && (!selfieFile || !selfieFile.length))) {
+                    if (firstInvalid && typeof firstInvalid.scrollIntoView === 'function') {
+                        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                    if (!document.getElementById('clientAlert')) {
+                        showAlert('Please complete all required fields highlighted below.');
+                    }
                     return false;
                 }
 
@@ -1860,6 +1896,7 @@
         function clearErrors() {
             document.querySelectorAll('.field-error').forEach(el => el.classList.remove('field-error'));
             document.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+            document.querySelectorAll('.reg-required-msg').forEach(el => el.remove());
             const existing = document.getElementById('clientAlert');
             if (existing) existing.remove();
         }
@@ -1917,10 +1954,94 @@
             label.style.color = password.length === 0 ? '#9ca3af' : level.color;
         }
 
-        // Remove error styling on input
-        document.querySelectorAll('input, select').forEach(el => {
+        const stepRequiredFieldNames = new Set([
+            'last_name', 'first_name', 'birthdate', 'age', 'birthplace',
+            'gender', 'civil_status', 'nationality', 'occupation', 'purok',
+            'password', 'password_confirmation', 'id_type', 'id_document'
+        ]);
+
+        function validateSingleFieldOnBlur(el) {
+            if (!el) return;
+            const name = el.getAttribute('name') || '';
+
+            if (name === 'phone_number' || name === 'email') {
+                const phoneEl = document.querySelector('[name="phone_number"]');
+                const emailEl = document.querySelector('[name="email"]');
+                const cleanPhone = (phoneEl?.value || '').trim().replace(/[^0-9]/g, '');
+                const emailVal = (emailEl?.value || '').trim();
+
+                if (!cleanPhone && !emailVal) {
+                    markFieldError(el, 'This field is required (or provide an email/mobile).');
+                    return;
+                }
+                if (name === 'phone_number' && cleanPhone && (cleanPhone.length < 10 || cleanPhone.length > 11)) {
+                    markFieldError(el, 'Please enter a valid mobile number (e.g. 09XXXXXXXXX).');
+                    return;
+                }
+                if (name === 'email' && emailVal && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+                    markFieldError(el, 'Please enter a valid email address.');
+                    return;
+                }
+                clearSingleFieldError(phoneEl);
+                clearSingleFieldError(emailEl);
+                return;
+            }
+
+            if (!stepRequiredFieldNames.has(name) && !el.hasAttribute('required')) {
+                return;
+            }
+
+            if (el.type === 'file') {
+                if (!el.files || !el.files.length) {
+                    markFieldError(el, 'This field is required.');
+                } else {
+                    clearSingleFieldError(el);
+                }
+                return;
+            }
+
+            if (!el.value || !el.value.trim()) {
+                markFieldError(el, 'This field is required.');
+                return;
+            }
+
+            if (name === 'password' && el.value.length < 8) {
+                markFieldError(el, 'Password must be at least 8 characters.');
+                return;
+            }
+
+            if (name === 'password_confirmation') {
+                const pwdVal = document.getElementById('regPassword')?.value || '';
+                if (pwdVal && el.value !== pwdVal) {
+                    markFieldError(el, 'Passwords do not match.');
+                    return;
+                }
+            }
+
+            clearSingleFieldError(el);
+        }
+
+        // Show inline required indicator on blur if left empty, and clear on input/change
+        document.querySelectorAll('#registerForm input, #registerForm select').forEach(el => {
             el.addEventListener('input', function() {
-                this.classList.remove('field-error', 'is-invalid');
+                if (this.type === 'file') return;
+                if (this.value && this.value.trim()) {
+                    clearSingleFieldError(this);
+                }
+                if (this.name === 'phone_number' || this.name === 'email') {
+                    const phoneVal = (document.querySelector('[name="phone_number"]')?.value || '').trim();
+                    const emailVal = (document.querySelector('[name="email"]')?.value || '').trim();
+                    if (phoneVal || emailVal) {
+                        clearSingleFieldError(document.querySelector('[name="phone_number"]'));
+                        clearSingleFieldError(document.querySelector('[name="email"]'));
+                    }
+                }
+            });
+            el.addEventListener('change', function() {
+                validateSingleFieldOnBlur(this);
+            });
+            el.addEventListener('blur', function() {
+                validateSingleFieldOnBlur(this);
             });
         });
 
