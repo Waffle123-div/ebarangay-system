@@ -914,6 +914,9 @@ document.addEventListener('DOMContentLoaded', function () {
     const editModal = new bootstrap.Modal(editModalEl);
     const editForm = document.getElementById('editDocumentTypeForm');
     const editModalDeleteBtn = document.getElementById('editModalDeleteBtn');
+    const docTypeUpdateUrlTemplate = @json(route('admin.document-types.update', '__ID__'));
+    const docTypeTemplateUrlTemplate = @json(route('admin.document-types.download-template', '__ID__'));
+    const docTypeDestroyUrlTemplate = @json(route('admin.document-types.destroy', '__ID__'));
 
     function openEditDocumentModal(sourceEl) {
         const id = sourceEl.getAttribute('data-id');
@@ -925,7 +928,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const active = sourceEl.getAttribute('data-active');
         const template = sourceEl.getAttribute('data-template');
 
-        editForm.action = `/admin/document-types/${id}`;
+        editForm.action = docTypeUpdateUrlTemplate.replace('__ID__', encodeURIComponent(id));
         editForm.dataset.docId = id || '';
         editForm.dataset.docName = name || '';
         document.getElementById('edit_name').value = name || '';
@@ -952,7 +955,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (template) {
             templateBox.classList.remove('d-none');
             templateFilename.textContent = template.split('/').pop();
-            templateDownloadLink.href = `/admin/document-types/${id}/template`;
+            templateDownloadLink.href = docTypeTemplateUrlTemplate.replace('__ID__', encodeURIComponent(id));
         } else {
             templateBox.classList.add('d-none');
         }
@@ -980,7 +983,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!id) return;
 
             editModalEl.addEventListener('hidden.bs.modal', function () {
-                deleteForm.action = `/admin/document-types/${id}`;
+                deleteForm.action = docTypeDestroyUrlTemplate.replace('__ID__', encodeURIComponent(id));
                 document.getElementById('delete_doc_name').textContent = `"${name}"`;
                 deleteModal.show();
             }, { once: true });
