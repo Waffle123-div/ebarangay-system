@@ -977,6 +977,22 @@
       #chatToggle.active .chat-icon-close {
         display: inline-flex !important;
       }
+      @media (max-width: 420px) {
+        #chatToggle {
+          width: 74px !important;
+          height: 74px !important;
+        }
+        #chatToggle .chat-ai-badge {
+          font-size: 9.5px;
+          padding: 3px 7px;
+          top: -4px;
+          right: -4px;
+        }
+        #chatToggle.active {
+          width: 48px !important;
+          height: 48px !important;
+        }
+      }
     </style>
   </div>
 
