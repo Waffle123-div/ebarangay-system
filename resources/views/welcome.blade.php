@@ -891,15 +891,12 @@
       </form>
     </div>
 
-    <!-- Floating Toggle Button with Istong Pill -->
+    <!-- Floating Toggle Button (Consistent Istong Mascot + AI Chat Badge) -->
     <div class="chat-toggle-wrap">
-      <div class="chat-pill" id="chatPill">
-        <span class="chat-pill-sparkle">✨</span>
-        <span>Pangutana kang <strong>Istong AI</strong></span>
-      </div>
       <button class="chat-toggle" id="chatToggle" aria-label="Open Istong AI Assistant" title="Open Istong AI">
+        <span class="chat-ai-badge"><i class="fa-solid fa-robot"></i> AI Chat</span>
         <span class="chat-icon-avatar">
-          <img src="{{ asset('images/fisherman.png') }}" alt="Istong AI Mascot" class="chat-mascot-img" width="38" height="38" loading="lazy" decoding="async">
+          <img src="{{ asset('images/fisherman.png') }}" alt="Istong AI Mascot" class="chat-mascot-img" width="110" height="110" loading="lazy" decoding="async">
         </span>
         <i class="icon-x chat-icon-close"></i>
       </button>
