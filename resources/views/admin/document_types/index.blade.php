@@ -260,62 +260,62 @@
     {{-- KPI Cards (2 on mobile, 4 on desktop) --}}
     <div class="row g-3 mb-4">
         <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="text-muted small fw-bold text-uppercase" style="font-size: 11px;">Certificates</div>
+            <div class="card border-0 shadow-sm rounded-4 p-2 p-sm-3 h-100 overflow-hidden">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div class="min-w-0 flex-grow-1" style="min-width: 0;">
+                        <div class="text-muted small fw-bold text-uppercase text-truncate" style="font-size: 11px;">Certificates</div>
                         <h3 class="fw-bold mb-0 text-dark mt-1">{{ $stats['total'] }}</h3>
                     </div>
-                    <div class="bg-primary bg-opacity-10 text-primary rounded-4 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
-                        <i class="fa-solid fa-folder-open fs-5"></i>
+                    <div class="bg-primary bg-opacity-10 text-primary rounded-4 d-flex align-items-center justify-content-center flex-shrink-0" style="width: clamp(34px, 8vw, 44px); height: clamp(34px, 8vw, 44px);">
+                        <i class="fa-solid fa-folder-open fs-6 fs-sm-5"></i>
                     </div>
                 </div>
-                <div class="text-muted small mt-2" style="font-size: 11.5px;">Offered services</div>
+                <div class="text-muted small mt-2 text-truncate" style="font-size: 11.5px;">Offered services</div>
             </div>
         </div>
 
         <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="text-muted small fw-bold text-uppercase" style="font-size: 11px;">Active</div>
+            <div class="card border-0 shadow-sm rounded-4 p-2 p-sm-3 h-100 overflow-hidden">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div class="min-w-0 flex-grow-1" style="min-width: 0;">
+                        <div class="text-muted small fw-bold text-uppercase text-truncate" style="font-size: 11px;">Active</div>
                         <h3 class="fw-bold mb-0 text-success mt-1">{{ $stats['active'] }}</h3>
                     </div>
-                    <div class="bg-success bg-opacity-10 text-success rounded-4 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
-                        <i class="fa-solid fa-circle-check fs-5"></i>
+                    <div class="bg-success bg-opacity-10 text-success rounded-4 d-flex align-items-center justify-content-center flex-shrink-0" style="width: clamp(34px, 8vw, 44px); height: clamp(34px, 8vw, 44px);">
+                        <i class="fa-solid fa-circle-check fs-6 fs-sm-5"></i>
                     </div>
                 </div>
-                <div class="text-muted small mt-2" style="font-size: 11.5px;">Open for requests</div>
+                <div class="text-muted small mt-2 text-truncate" style="font-size: 11.5px;">Open for requests</div>
             </div>
         </div>
 
         <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="text-muted small fw-bold text-uppercase" style="font-size: 11px;">Paid Services</div>
+            <div class="card border-0 shadow-sm rounded-4 p-2 p-sm-3 h-100 overflow-hidden">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div class="min-w-0 flex-grow-1" style="min-width: 0;">
+                        <div class="text-muted small fw-bold text-uppercase text-truncate" style="font-size: 11px;">Paid Services</div>
                         <h3 class="fw-bold mb-0 text-warning mt-1">{{ $stats['paid'] }}</h3>
                     </div>
-                    <div class="bg-warning bg-opacity-10 text-warning rounded-4 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
-                        <i class="fa-solid fa-peso-sign fs-5"></i>
+                    <div class="bg-warning bg-opacity-10 text-warning rounded-4 d-flex align-items-center justify-content-center flex-shrink-0" style="width: clamp(34px, 8vw, 44px); height: clamp(34px, 8vw, 44px);">
+                        <i class="fa-solid fa-peso-sign fs-6 fs-sm-5"></i>
                     </div>
                 </div>
-                <div class="text-muted small mt-2" style="font-size: 11.5px;">With barangay fee</div>
+                <div class="text-muted small mt-2 text-truncate" style="font-size: 11.5px;">With barangay fee</div>
             </div>
         </div>
 
         <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="text-muted small fw-bold text-uppercase" style="font-size: 11px;">Free / Indigent</div>
+            <div class="card border-0 shadow-sm rounded-4 p-2 p-sm-3 h-100 overflow-hidden">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div class="min-w-0 flex-grow-1" style="min-width: 0;">
+                        <div class="text-muted small fw-bold text-uppercase text-truncate" style="font-size: 11px;">Free / Indigent</div>
                         <h3 class="fw-bold mb-0 text-info mt-1">{{ $stats['free'] }}</h3>
                     </div>
-                    <div class="bg-info bg-opacity-10 text-info rounded-4 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
-                        <i class="fa-solid fa-heart-pulse fs-5"></i>
+                    <div class="bg-info bg-opacity-10 text-info rounded-4 d-flex align-items-center justify-content-center flex-shrink-0" style="width: clamp(34px, 8vw, 44px); height: clamp(34px, 8vw, 44px);">
+                        <i class="fa-solid fa-heart-pulse fs-6 fs-sm-5"></i>
                     </div>
                 </div>
-                <div class="text-muted small mt-2" style="font-size: 11.5px;">Zero fee documents</div>
+                <div class="text-muted small mt-2 text-truncate" style="font-size: 11.5px;">Zero fee documents</div>
             </div>
         </div>
     </div>

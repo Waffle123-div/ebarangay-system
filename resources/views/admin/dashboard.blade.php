@@ -17,56 +17,56 @@
 
     <div class="row g-3 g-sm-4 mb-4">
         <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 p-3 p-sm-4 h-100">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
+            <div class="card border-0 shadow-sm rounded-4 p-2 p-sm-4 h-100 overflow-hidden">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div class="min-w-0 flex-grow-1" style="min-width: 0;">
                         <div class="text-muted small fw-bold mb-1 text-truncate">Total Requests</div>
                         <h3 class="fw-bold mb-0 text-dark fs-3 fs-sm-2">{{ $totalRequests ?? 0 }}</h3>
                     </div>
-                    <div class="bg-primary bg-opacity-10 text-primary rounded-3 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; min-width: 44px;">
-                        <i class="fa-solid fa-file-lines fs-5"></i>
+                    <div class="bg-primary bg-opacity-10 text-primary rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width: clamp(34px, 8vw, 44px); height: clamp(34px, 8vw, 44px);">
+                        <i class="fa-solid fa-file-lines fs-6 fs-sm-5"></i>
                     </div>
                 </div>
             </div>
         </div>
 
         <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 p-3 p-sm-4 h-100">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
+            <div class="card border-0 shadow-sm rounded-4 p-2 p-sm-4 h-100 overflow-hidden">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div class="min-w-0 flex-grow-1" style="min-width: 0;">
                         <div class="text-muted small fw-bold mb-1 text-truncate">Pending Reviews</div>
                         <h3 class="fw-bold mb-0 text-warning fs-3 fs-sm-2">{{ $pendingReviews ?? 0 }}</h3>
                     </div>
-                    <div class="bg-warning bg-opacity-10 text-warning rounded-3 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; min-width: 44px;">
-                        <i class="fa-solid fa-clock fs-5"></i>
+                    <div class="bg-warning bg-opacity-10 text-warning rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width: clamp(34px, 8vw, 44px); height: clamp(34px, 8vw, 44px);">
+                        <i class="fa-solid fa-clock fs-6 fs-sm-5"></i>
                     </div>
                 </div>
             </div>
         </div>
 
         <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 p-3 p-sm-4 h-100">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
+            <div class="card border-0 shadow-sm rounded-4 p-2 p-sm-4 h-100 overflow-hidden">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div class="min-w-0 flex-grow-1" style="min-width: 0;">
                         <div class="text-muted small fw-bold mb-1 text-truncate">Approved Today</div>
                         <h3 class="fw-bold mb-0 text-success fs-3 fs-sm-2">{{ $approvedToday ?? 0 }}</h3>
                     </div>
-                    <div class="bg-success bg-opacity-10 text-success rounded-3 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; min-width: 44px;">
-                        <i class="fa-solid fa-check fs-5"></i>
+                    <div class="bg-success bg-opacity-10 text-success rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width: clamp(34px, 8vw, 44px); height: clamp(34px, 8vw, 44px);">
+                        <i class="fa-solid fa-check fs-6 fs-sm-5"></i>
                     </div>
                 </div>
             </div>
         </div>
 
         <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 p-3 p-sm-4 h-100">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
+            <div class="card border-0 shadow-sm rounded-4 p-2 p-sm-4 h-100 overflow-hidden">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div class="min-w-0 flex-grow-1" style="min-width: 0;">
                         <div class="text-muted small fw-bold mb-1 text-truncate">Active Users</div>
                         <h3 class="fw-bold mb-0 text-dark fs-3 fs-sm-2">{{ $activeUsers ?? 0 }}</h3>
                     </div>
-                    <div class="bg-secondary bg-opacity-10 text-secondary rounded-3 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; min-width: 44px;">
-                        <i class="fa-solid fa-user fs-5"></i>
+                    <div class="bg-secondary bg-opacity-10 text-secondary rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width: clamp(34px, 8vw, 44px); height: clamp(34px, 8vw, 44px);">
+                        <i class="fa-solid fa-user fs-6 fs-sm-5"></i>
                     </div>
                 </div>
             </div>
