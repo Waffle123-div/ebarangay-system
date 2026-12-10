@@ -417,6 +417,57 @@
             </div>
           </a>
         </div>
+        <style>
+          .hero-cards-wrapper .hero-card,
+          .hero-cards-wrapper .hero-card-info,
+          .hero-cards-wrapper .hero-card-info h3,
+          .hero-cards-wrapper .hero-card-info p,
+          .hero-cards-wrapper .card-meta-line {
+            text-align: left !important;
+          }
+          .hero-cards-wrapper .hero-card-info {
+            flex: 1;
+            min-width: 0;
+          }
+          .hero-cards-wrapper .card-title-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.35rem 0.5rem;
+          }
+          .hero-cards-wrapper .card-pill {
+            white-space: nowrap !important;
+            flex-shrink: 0;
+            line-height: 1.2;
+          }
+          @media (max-width: 640px) {
+            .hero-cards-wrapper .hero-card {
+              padding: 1rem !important;
+              gap: 0.85rem !important;
+              align-items: center !important;
+            }
+            .hero-cards-wrapper .card-title-row {
+              flex-direction: column !important;
+              align-items: flex-start !important;
+              gap: 0.3rem !important;
+              margin-bottom: 0.35rem !important;
+            }
+            .hero-cards-wrapper .hero-card-info h3 {
+              font-size: 1rem !important;
+              line-height: 1.25 !important;
+            }
+            .hero-cards-wrapper .hero-card-info p {
+              font-size: 0.82rem !important;
+              line-height: 1.4 !important;
+              margin-bottom: 0.4rem !important;
+            }
+            .hero-cards-wrapper .card-meta-line {
+              justify-content: flex-start !important;
+              flex-wrap: wrap !important;
+            }
+          }
+        </style>
 
         <!-- Quick Tracking Lookup Bar -->
         <a href="{{ route('resident.request.track') }}" class="hero-quick-track-bar">
