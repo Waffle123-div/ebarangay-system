@@ -266,10 +266,85 @@
 #confirmSubmitModal .review-row { word-break: break-word; overflow-wrap: anywhere; }
 #confirmSubmitModal .review-display { word-break: break-word; overflow-wrap: anywhere; min-width: 0; }
 
+.gp-chip {
+    cursor: pointer;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1.5px solid #e2e8f0;
+    font-size: 12.5px;
+    font-weight: 600;
+    background: #fff;
+    color: #374151;
+    transition: all 0.15s;
+}
 .gp-chip.gp-selected {
     border-color: var(--color-primary) !important;
     background-color: var(--color-primary-50) !important;
     color: var(--color-primary) !important;
+}
+.req-subtle-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+}
+html[data-theme="dark"] .gp-chip,
+html[data-bs-theme="dark"] .gp-chip {
+    background: #182238 !important;
+    border-color: #334155 !important;
+    color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .gp-chip:hover,
+html[data-bs-theme="dark"] .gp-chip:hover {
+    border-color: #38bdf8 !important;
+    color: #ffffff !important;
+}
+html[data-theme="dark"] .gp-chip.gp-selected,
+html[data-bs-theme="dark"] .gp-chip.gp-selected {
+    background-color: rgba(56, 189, 248, 0.2) !important;
+    border-color: #38bdf8 !important;
+    color: #7dd3fc !important;
+}
+html[data-theme="dark"] .req-subtle-box,
+html[data-bs-theme="dark"] .req-subtle-box {
+    background: #182238 !important;
+    border-color: #283548 !important;
+    color: #e2e8f0 !important;
+}
+@media (max-width: 575.98px) {
+    .lifecycle-stepper {
+        padding: 0 2px;
+        gap: 4px;
+    }
+    .lifecycle-stepper::before {
+        top: 15px;
+        left: 20px;
+        right: 20px;
+    }
+    .lifecycle-progress-fill {
+        top: 15px;
+        left: 20px;
+    }
+    .stepper-step {
+        min-width: 0;
+    }
+    .stepper-circle {
+        width: 30px;
+        height: 30px;
+        font-size: 12px;
+        margin-bottom: 5px;
+    }
+    .stepper-label {
+        font-size: 9.5px !important;
+        line-height: 1.2;
+        padding: 0 2px;
+        overflow-wrap: break-word;
+        word-break: break-word;
+    }
+    .stepper-sublabel {
+        display: none !important;
+    }
+    .req-section-body {
+        padding: 16px 14px;
+    }
 }
 
 /* ---- Doc Type Grid Cards ---- */
@@ -931,20 +1006,20 @@ html[data-bs-theme="dark"] .file-type-select {
 
                             <p class="text-muted small mb-3" style="font-size:12.5px;">Select a quick purpose or type your own below, then attach your required documents.</p>
                             <div class="d-flex flex-wrap gap-2 mb-3" id="genericPurposeChips">
-                                <span class="gp-chip" data-purpose="Employment" style="cursor:pointer;padding:6px 14px;border-radius:20px;border:1.5px solid #e2e8f0;font-size:12.5px;font-weight:600;background:#fff;color:#374151;transition:all 0.15s;">Employment</span>
-                                <span class="gp-chip" data-purpose="School" style="cursor:pointer;padding:6px 14px;border-radius:20px;border:1.5px solid #e2e8f0;font-size:12.5px;font-weight:600;background:#fff;color:#374151;transition:all 0.15s;">School</span>
-                                <span class="gp-chip" data-purpose="Scholarship" style="cursor:pointer;padding:6px 14px;border-radius:20px;border:1.5px solid #e2e8f0;font-size:12.5px;font-weight:600;background:#fff;color:#374151;transition:all 0.15s;">Scholarship</span>
-                                <span class="gp-chip" data-purpose="Business" style="cursor:pointer;padding:6px 14px;border-radius:20px;border:1.5px solid #e2e8f0;font-size:12.5px;font-weight:600;background:#fff;color:#374151;transition:all 0.15s;">Business</span>
-                                <span class="gp-chip" data-purpose="Government Requirement" style="cursor:pointer;padding:6px 14px;border-radius:20px;border:1.5px solid #e2e8f0;font-size:12.5px;font-weight:600;background:#fff;color:#374151;transition:all 0.15s;">Government Requirement</span>
-                                <span class="gp-chip" data-purpose="Travel" style="cursor:pointer;padding:6px 14px;border-radius:20px;border:1.5px solid #e2e8f0;font-size:12.5px;font-weight:600;background:#fff;color:#374151;transition:all 0.15s;">Travel</span>
-                                <span class="gp-chip" data-purpose="Medical" style="cursor:pointer;padding:6px 14px;border-radius:20px;border:1.5px solid #e2e8f0;font-size:12.5px;font-weight:600;background:#fff;color:#374151;transition:all 0.15s;">Medical</span>
-                                <span class="gp-chip" data-purpose="Senior Citizen Benefits" style="cursor:pointer;padding:6px 14px;border-radius:20px;border:1.5px solid #e2e8f0;font-size:12.5px;font-weight:600;background:#fff;color:#374151;transition:all 0.15s;">Senior Citizen Benefits</span>
-                                <span class="gp-chip" data-purpose="Burial Assistance" style="cursor:pointer;padding:6px 14px;border-radius:20px;border:1.5px solid #e2e8f0;font-size:12.5px;font-weight:600;background:#fff;color:#374151;transition:all 0.15s;">Burial Assistance</span>
-                                <span class="gp-chip" data-purpose="Electric Meter Connection" style="cursor:pointer;padding:6px 14px;border-radius:20px;border:1.5px solid #e2e8f0;font-size:12.5px;font-weight:600;background:#fff;color:#374151;transition:all 0.15s;">Electric Meter Connection</span>
-                                <span class="gp-chip" data-purpose="First Time Jobseeker" style="cursor:pointer;padding:6px 14px;border-radius:20px;border:1.5px solid #e2e8f0;font-size:12.5px;font-weight:600;background:#fff;color:#374151;transition:all 0.15s;">First Time Jobseeker</span>
-                                <span class="gp-chip" data-purpose="Cohabitation Proof" style="cursor:pointer;padding:6px 14px;border-radius:20px;border:1.5px solid #e2e8f0;font-size:12.5px;font-weight:600;background:#fff;color:#374151;transition:all 0.15s;">Cohabitation Proof</span>
-                                <span class="gp-chip" data-purpose="Probation & Bail Application" style="cursor:pointer;padding:6px 14px;border-radius:20px;border:1.5px solid #e2e8f0;font-size:12.5px;font-weight:600;background:#fff;color:#374151;transition:all 0.15s;">Probation &amp; Bail</span>
-                                <span class="gp-chip" data-purpose="" style="cursor:pointer;padding:6px 14px;border-radius:20px;border:1.5px solid #e2e8f0;font-size:12.5px;font-weight:600;background:#fff;color:#374151;transition:all 0.15s;">Other</span>
+                                <span class="gp-chip" data-purpose="Employment">Employment</span>
+                                <span class="gp-chip" data-purpose="School">School</span>
+                                <span class="gp-chip" data-purpose="Scholarship">Scholarship</span>
+                                <span class="gp-chip" data-purpose="Business">Business</span>
+                                <span class="gp-chip" data-purpose="Government Requirement">Government Requirement</span>
+                                <span class="gp-chip" data-purpose="Travel">Travel</span>
+                                <span class="gp-chip" data-purpose="Medical">Medical</span>
+                                <span class="gp-chip" data-purpose="Senior Citizen Benefits">Senior Citizen Benefits</span>
+                                <span class="gp-chip" data-purpose="Burial Assistance">Burial Assistance</span>
+                                <span class="gp-chip" data-purpose="Electric Meter Connection">Electric Meter Connection</span>
+                                <span class="gp-chip" data-purpose="First Time Jobseeker">First Time Jobseeker</span>
+                                <span class="gp-chip" data-purpose="Cohabitation Proof">Cohabitation Proof</span>
+                                <span class="gp-chip" data-purpose="Probation & Bail Application">Probation &amp; Bail</span>
+                                <span class="gp-chip" data-purpose="">Other</span>
                             </div>
                             <textarea id="genericPurposeText" class="form-control rounded-3" rows="2" placeholder="TYPE THE PURPOSE OF YOUR REQUEST..." style="font-size:13px;text-transform:uppercase;"></textarea>
                             <div id="genericPurposeError" class="text-danger small mt-2" style="display:none;font-size:12px;">
@@ -1020,7 +1095,7 @@ html[data-bs-theme="dark"] .file-type-select {
                         </div>
 
                         {{-- Before You Submit Checklist Box --}}
-                        <div class="rounded-3 p-3 mb-3" style="background:#f8fafc; border:1px solid #e2e8f0;">
+                        <div class="rounded-3 p-3 mb-3 req-subtle-box">
                             <div class="d-flex align-items-center gap-2 mb-2">
                                 <div class="d-flex align-items-center justify-content-center rounded-2 bg-primary bg-opacity-10 text-primary" style="width:28px;height:28px;font-size:13px;flex-shrink:0;">
                                     <i class="fa-solid fa-list-check"></i>
@@ -1170,7 +1245,7 @@ html[data-bs-theme="dark"] .file-type-select {
                         </div>
 
                         {{-- Processing Time & Payment Details --}}
-                        <div class="rounded-3 p-3 mb-3" style="background:#f8fafc; border:1px solid #e2e8f0;">
+                        <div class="rounded-3 p-3 mb-3 req-subtle-box">
                             <div class="row g-3">
                                 <div class="col-12 col-sm-6">
                                     <div class="d-flex align-items-center gap-2 mb-1">

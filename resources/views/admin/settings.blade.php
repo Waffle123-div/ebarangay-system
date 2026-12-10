@@ -166,8 +166,8 @@
                 <div class="card border-0 shadow-sm rounded-4">
                     <div class="card-header bg-white border-bottom px-4 pt-4 pb-3">
                         <div class="d-flex align-items-center gap-3">
-                            <div class="p-2 rounded-3 d-flex align-items-center justify-content-center settings-header-icon settings-header-icon-profile" style="background:#EBF4FF;">
-                                <i class="fa-regular fa-id-card fs-5" style="color:#18365D;"></i>
+                            <div class="p-2 rounded-3 d-flex align-items-center justify-content-center settings-header-icon settings-header-icon-profile bg-primary bg-opacity-10">
+                                <i class="fa-regular fa-id-card fs-5 text-primary"></i>
                             </div>
                             <div>
                                 <h5 class="fw-bold text-dark mb-0">Profile Information</h5>
@@ -341,8 +341,8 @@
                 <div class="card border-0 shadow-sm rounded-4">
                     <div class="card-header bg-white border-bottom px-4 pt-4 pb-3">
                         <div class="d-flex align-items-center gap-3">
-                            <div class="p-2 rounded-3 d-flex align-items-center justify-content-center settings-header-icon settings-header-icon-barangay" style="background:#EBF4FF;">
-                                <i class="fa-solid fa-landmark fs-5" style="color:#18365D;"></i>
+                            <div class="p-2 rounded-3 d-flex align-items-center justify-content-center settings-header-icon settings-header-icon-barangay bg-primary bg-opacity-10">
+                                <i class="fa-solid fa-landmark fs-5 text-primary"></i>
                             </div>
                             <div>
                                 <h5 class="fw-bold text-dark mb-0">Barangay Information & Officials</h5>
@@ -574,7 +574,7 @@
                 <div class="card border-0 shadow-sm rounded-4">
                     <div class="card-header bg-white border-bottom px-4 pt-4 pb-3">
                         <div class="d-flex align-items-center gap-3">
-                            <div class="p-2 rounded-3 d-flex align-items-center justify-content-center settings-header-icon settings-header-icon-announcements" style="background:#FFF5F5;">
+                            <div class="p-2 rounded-3 d-flex align-items-center justify-content-center settings-header-icon settings-header-icon-announcements bg-danger bg-opacity-10">
                                 <i class="fa-solid fa-bullhorn fs-5 text-danger"></i>
                             </div>
                             <div>
@@ -689,8 +689,7 @@
                                 <label class="form-label text-muted small fw-semibold d-flex align-items-center gap-1">
                                     <i class="fa-solid fa-eye text-primary"></i> Live Resident Banner Preview (What Residents Will See)
                                 </label>
-                                <div id="bannerPreviewBox" class="p-4 rounded-4 shadow-sm border"
-                                     style="background: #eff6ff; border-color: #93c5fd !important; color: #1e40af;">
+                                <div id="bannerPreviewBox" class="p-4 rounded-4 shadow-sm border alert-primary">
                                     <div class="d-flex align-items-center justify-content-between mb-2">
                                         <div class="d-flex align-items-center gap-2">
                                             <span class="badge bg-primary text-white px-3 py-1 rounded-pill fw-bold text-uppercase" id="bannerPreviewCategory" style="font-size: 11px;">

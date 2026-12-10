@@ -287,7 +287,7 @@
                 @if(request('status'))
                     <input type="hidden" name="status" value="{{ request('status') }}">
                 @endif
-                <div class="input-group input-group-sm rounded w-100" style="max-width: 320px; background-color: #f6f9fc;">
+                <div class="input-group input-group-sm rounded w-100 bg-light border" style="max-width: 320px;">
                     <button type="submit" class="input-group-text border-0 bg-transparent text-muted"><i class="fa fa-search"></i></button>
                     <input type="text" name="search" value="{{ request('search') }}" class="form-control border-0 bg-transparent shadow-none" placeholder="Search by ID, name, title, category..." autocomplete="off">
                     @if(request('search'))
@@ -574,7 +574,7 @@
         <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
             <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
                 {{-- Modal Header --}}
-                <div class="modal-header border-bottom py-3 px-4" style="background-color: #f8fafc;">
+                <div class="modal-header border-bottom py-3 px-4 bg-light">
                     <div class="d-flex align-items-center gap-3 min-w-0">
                         <div class="rounded-3 bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px;">
                             <i class="fa-solid fa-shield-halved fs-5"></i>

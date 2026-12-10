@@ -65,6 +65,9 @@ class DarkModeVisibilityTest extends TestCase
         $this->assertStringContainsString('html[data-theme="dark"] .alert-primary', $css);
         $this->assertStringContainsString('html[data-theme="dark"] .btn-close', $css);
         $this->assertStringContainsString('html[data-theme="dark"] .list-group-item', $css);
+        $this->assertStringContainsString('html[data-theme="dark"] thead[style*="background"]', $css);
+        $this->assertStringContainsString('html[data-theme="dark"] .dropdown-menu', $css);
+        $this->assertStringContainsString('html[data-theme="dark"] .urgent-request-row', $css);
     }
 
     public function test_resident_portal_views_render_dark_mode_fixes_without_blanket_fw_bold_override(): void
@@ -106,6 +109,8 @@ class DarkModeVisibilityTest extends TestCase
         $reqDocHtml = $requestDoc->getContent();
         $this->assertStringContainsString('html[data-theme="dark"] .file-type-select', $reqDocHtml);
         $this->assertStringContainsString('html[data-theme="dark"] .stepper-step.active .stepper-circle', $reqDocHtml);
+        $this->assertStringContainsString('html[data-theme="dark"] .gp-chip', $reqDocHtml);
+        $this->assertStringContainsString('html[data-theme="dark"] .req-subtle-box', $reqDocHtml);
         $this->assertStringNotContainsString('background-color:#f0f7ff;', $reqDocHtml);
         $this->assertStringNotContainsString('${icon}${ext === \'pdf\'', $reqDocHtml);
 

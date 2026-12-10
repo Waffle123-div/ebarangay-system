@@ -2035,7 +2035,7 @@
                         <input type="hidden" name="status" value="{{ request('status') }}">
                     @endif
 
-                    <div class="input-group input-group-sm rounded-3 border" style="background-color: #f8fafc;">
+                    <div class="input-group input-group-sm rounded-3 border bg-light">
                         <button type="submit" class="input-group-text border-0 bg-transparent text-muted"><i class="fa fa-search"></i></button>
                         <input type="text" id="searchInput" name="search" value="{{ request('search') }}" class="form-control border-0 bg-transparent shadow-none py-1.5" placeholder="Search by ID, name, or type..." autocomplete="off">
                         @if(request('search'))
@@ -2292,12 +2292,12 @@
                     $docTypeLower = strtolower($request->document_type ?? '');
                     $isBusinessClearance = str_contains($docTypeLower, 'business');
                 @endphp
-                <div class="mobile-request-card request-row-clickable mb-3 p-3 rounded-3 border bg-white shadow-xs {{ $isUrgent ? 'border-danger border-opacity-50' : '' }}" 
+                <div class="mobile-request-card request-row-clickable mb-3 p-3 rounded-3 border bg-white shadow-xs {{ $isUrgent ? 'border-danger border-opacity-50 urgent-request-row' : '' }}" 
                      data-modal-target="#viewModal{{ $request->id }}"
                      role="button"
                      tabindex="0"
                      title="Tap to view request details"
-                     style="{{ $isUrgent ? 'background-color: #fff5f5;' : '' }} cursor: pointer; transition: transform var(--transition-fast), box-shadow var(--transition-fast);">
+                     style="cursor: pointer; transition: transform var(--transition-fast), box-shadow var(--transition-fast);">
                     {{-- Header: Tracking ID + Status Badge --}}
                     <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
                         <div class="d-flex align-items-center gap-2">
@@ -3113,7 +3113,7 @@
                             <i class="fa-solid fa-tag me-1"></i> Document Type
                         </span>
                     </div>
-                    <h6 class="fw-bold text-dark mb-0 text-truncate" id="previewModalFileName" style="font-size: 14px; max-width: 480px;">Filename</h6>
+                    <h6 class="fw-bold text-dark mb-0 text-truncate" id="previewModalFileName" style="font-size: 14px; max-width: min(480px, 65vw);">Filename</h6>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <a href="#" id="previewModalDownloadBtn" class="btn btn-sm btn-outline-primary rounded-3 px-3" target="_blank" download>

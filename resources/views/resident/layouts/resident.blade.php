@@ -2195,7 +2195,7 @@ if (auth()->check()) {
                             </span>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end border-0 shadow p-0 mt-2"
-                            style="width:330px; border-radius:14px; overflow:hidden;">
+                            style="width:min(330px, calc(100vw - 24px)); border-radius:14px; overflow:hidden;">
                             <div style="background: linear-gradient(135deg, #0F2240, #2B6CB0); padding:14px 18px;"
                                  class="d-flex align-items-center justify-content-between">
                                 <span class="text-white fw-bold" style="font-size:14px;">

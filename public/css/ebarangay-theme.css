@@ -1113,5 +1113,87 @@ html[data-bs-theme="dark"] .table-responsive::-webkit-scrollbar-thumb:hover {
   background-color: #475569;
 }
 
+/* Table headers with inline light backgrounds, dropdowns, readonly inputs & secondary text in dark mode */
+html[data-theme="dark"] thead[style*="background"],
+html[data-bs-theme="dark"] thead[style*="background"] {
+  background-color: #182238 !important;
+  color: #94a3b8 !important;
+}
+html[data-theme="dark"] thead[style*="background"] th,
+html[data-bs-theme="dark"] thead[style*="background"] th {
+  background-color: #182238 !important;
+  color: #94a3b8 !important;
+  border-color: #1e293b !important;
+}
+html[data-theme="dark"] .text-secondary,
+html[data-bs-theme="dark"] .text-secondary {
+  color: #cbd5e1 !important;
+}
+html[data-theme="dark"] .text-slate-600,
+html[data-bs-theme="dark"] .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+html[data-theme="dark"] .text-slate-500,
+html[data-bs-theme="dark"] .text-slate-500 {
+  color: #94a3b8 !important;
+}
+html[data-theme="dark"] .form-control[readonly],
+html[data-bs-theme="dark"] .form-control[readonly],
+html[data-theme="dark"] .form-control.bg-light,
+html[data-bs-theme="dark"] .form-control.bg-light,
+html[data-theme="dark"] .input-group-text,
+html[data-bs-theme="dark"] .input-group-text {
+  background-color: #182238 !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .dropdown-menu,
+html[data-bs-theme="dark"] .dropdown-menu {
+  background-color: #131d31 !important;
+  border-color: #283548 !important;
+  color: #f1f5f9 !important;
+}
+html[data-theme="dark"] .dropdown-item,
+html[data-bs-theme="dark"] .dropdown-item {
+  color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .dropdown-item:hover,
+html[data-bs-theme="dark"] .dropdown-item:hover,
+html[data-theme="dark"] .dropdown-item:focus,
+html[data-bs-theme="dark"] .dropdown-item:focus {
+  background-color: #1e293b !important;
+  color: #ffffff !important;
+}
+html[data-theme="dark"] .dropdown-divider,
+html[data-bs-theme="dark"] .dropdown-divider {
+  border-color: #283548 !important;
+}
+
+.urgent-request-row {
+  background-color: #fff5f5;
+}
+html[data-theme="dark"] .urgent-request-row,
+html[data-bs-theme="dark"] .urgent-request-row {
+  background-color: rgba(239, 68, 68, 0.14) !important;
+}
+
+/* Global mobile responsive guardrails to prevent text overlap & horizontal clipping */
+@media (max-width: 767.98px) {
+  html, body {
+    overflow-x: clip;
+  }
+  .dropdown-menu {
+    max-width: calc(100vw - 24px) !important;
+  }
+  .modal-body,
+  .card-body {
+    overflow-wrap: break-word;
+  }
+  .modal-header .modal-title {
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+}
+
 
 

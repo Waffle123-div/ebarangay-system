@@ -593,10 +593,10 @@
         {{-- Title + Subtitle on Left, "Create New User" on Top Right --}}
         <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
             <div>
-                <h1 class="text-2xl font-bold text-slate-800 m-0" style="color: #1e293b; font-size: 1.5rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em;">
+                <h1 class="text-2xl font-bold text-slate-800 m-0" style="font-size: 1.5rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em;">
                     User Management
                 </h1>
-                <p class="text-sm text-slate-500 m-0 mt-1" style="color: #64748b; font-size: 0.875rem;">
+                <p class="text-sm text-slate-500 m-0 mt-1" style="font-size: 0.875rem;">
                     Manage resident accounts, permissions, and system roles
                 </p>
             </div>
@@ -613,7 +613,7 @@
     </div>
 
     @if(session('success'))
-        <div class="alert alert-success alert-dismissible show rounded-3 mb-4 shadow-sm d-flex align-items-center" role="alert" style="color: #166534; background-color: #f0fdf4; border: 1.5px solid #bbf7d0;">
+        <div class="alert alert-success alert-dismissible show rounded-3 mb-4 shadow-sm d-flex align-items-center" role="alert">
             <i class="fa-solid fa-circle-check me-2 fa-lg text-success"></i>
             <span class="fw-medium">{{ session('success') }}</span>
             <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
@@ -621,7 +621,7 @@
     @endif
 
     @if($errors->any())
-        <div class="alert alert-danger alert-dismissible show rounded-3 mb-4 shadow-sm" role="alert" style="color: #991b1b; background-color: #fef2f2; border: 1.5px solid #fecaca;">
+        <div class="alert alert-danger alert-dismissible show rounded-3 mb-4 shadow-sm" role="alert">
             <div class="d-flex align-items-center mb-1">
                 <i class="fa-solid fa-circle-exclamation me-2 fa-lg text-danger"></i>
                 <span class="fw-bold">Please correct the following errors:</span>
@@ -790,7 +790,7 @@
                         @endif
                         <i class="fa-solid fa-chevron-down text-slate-500 fa-xs ms-1" style="color: #64748b;" aria-hidden="true"></i>
                     </button>
-                    <div class="dropdown-menu dropdown-menu-end p-3 shadow-lg border border-slate-200 rounded-3" style="min-width: 300px; z-index: 1060;" aria-labelledby="filtersDropdownBtn">
+                    <div class="dropdown-menu dropdown-menu-end p-3 shadow-lg border border-slate-200 rounded-3" style="min-width: min(300px, calc(100vw - 32px)); z-index: 1060;" aria-labelledby="filtersDropdownBtn">
                         <form action="{{ route('admin.users') }}" method="GET">
                             @if(request('role'))
                                 <input type="hidden" name="role" value="{{ request('role') }}">
@@ -800,7 +800,7 @@
                             @endif
 
                             <div class="d-flex align-items-center justify-content-between pb-2 mb-3 border-bottom">
-                                <h6 class="fw-bold mb-0 text-slate-800" style="color: #1e293b; font-size: 0.9375rem;">Filter Users</h6>
+                                <h6 class="fw-bold mb-0 text-slate-800" style="font-size: 0.9375rem;">Filter Users</h6>
                                 @if((request('status') && request('status') !== 'All') || (request('sort') && request('sort') !== 'newest'))
                                     <a href="{{ route('admin.users', ['role' => request('role'), 'search' => request('search')]) }}" class="text-decoration-none text-danger small fw-semibold">
                                         Reset All
@@ -810,7 +810,7 @@
 
                             {{-- Status Filter --}}
                             <div class="mb-3">
-                                <label for="filterStatusSelect" class="form-label text-xs fw-bold text-slate-600 text-uppercase mb-1" style="font-size: 0.75rem; letter-spacing: 0.05em; color: #475569;">
+                                <label for="filterStatusSelect" class="form-label text-xs fw-bold text-slate-600 text-uppercase mb-1" style="font-size: 0.75rem; letter-spacing: 0.05em;">
                                     Account Status
                                 </label>
                                 <select name="status" id="filterStatusSelect" class="form-select form-select-sm" style="min-height: 40px; border-color: #cbd5e1; font-size: 0.875rem;">
@@ -823,7 +823,7 @@
 
                             {{-- Sort Order --}}
                             <div class="mb-3">
-                                <label for="filterSortSelect" class="form-label text-xs fw-bold text-slate-600 text-uppercase mb-1" style="font-size: 0.75rem; letter-spacing: 0.05em; color: #475569;">
+                                <label for="filterSortSelect" class="form-label text-xs fw-bold text-slate-600 text-uppercase mb-1" style="font-size: 0.75rem; letter-spacing: 0.05em;">
                                     Sort Order
                                 </label>
                                 <select name="sort" id="filterSortSelect" class="form-select form-select-sm" style="min-height: 40px; border-color: #cbd5e1; font-size: 0.875rem;">
@@ -1108,14 +1108,14 @@
                 @csrf
                 <div class="modal-body px-4 py-3">
                     <div class="mb-3">
-                        <label for="createUserName" class="form-label fw-bold text-slate-700 small" style="color: #334155;">
+                        <label for="createUserName" class="form-label fw-bold text-slate-700 small">
                             FULL NAME <span class="text-danger">*</span>
                         </label>
                         <input type="text" class="form-control" id="createUserName" name="name" required placeholder="e.g. JUAN DELA CRUZ" style="min-height: 44px; text-transform: uppercase;">
                     </div>
 
                     <div class="mb-3">
-                        <label for="createUserEmail" class="form-label fw-bold text-slate-700 small" style="color: #334155;">
+                        <label for="createUserEmail" class="form-label fw-bold text-slate-700 small">
                             EMAIL ADDRESS <span class="text-danger">*</span>
                         </label>
                         <input type="email" class="form-control" id="createUserEmail" name="email" required placeholder="e.g. user@example.com" style="min-height: 44px;">
@@ -1123,14 +1123,14 @@
 
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label for="createUserRoleDisplay" class="form-label fw-bold text-slate-700 small" style="color: #334155;">
+                            <label for="createUserRoleDisplay" class="form-label fw-bold text-slate-700 small">
                                 ROLE <span class="text-danger">*</span>
                             </label>
                             <input type="text" class="form-control bg-light fw-semibold" id="createUserRoleDisplay" value="Administrator" readonly style="min-height: 44px;">
                             <input type="hidden" name="role" value="Admin">
                         </div>
                         <div class="col-6">
-                            <label for="createUserStatus" class="form-label fw-bold text-slate-700 small" style="color: #334155;">
+                            <label for="createUserStatus" class="form-label fw-bold text-slate-700 small">
                                 INITIAL STATUS
                             </label>
                             <select class="form-select" id="createUserStatus" name="status" style="min-height: 44px;">
@@ -1141,11 +1141,11 @@
                     </div>
 
                     <div class="mb-2">
-                        <label for="createUserPassword" class="form-label fw-bold text-slate-700 small" style="color: #334155;">
+                        <label for="createUserPassword" class="form-label fw-bold text-slate-700 small">
                             PASSWORD <span class="text-danger">*</span>
                         </label>
                         <input type="password" class="form-control" id="createUserPassword" name="password" required minlength="8" placeholder="At least 8 characters" style="min-height: 44px;">
-                        <div class="form-text small" style="color: #64748b;">Must be at least 8 characters. User will use this to sign in.</div>
+                        <div class="form-text small">Must be at least 8 characters. User will use this to sign in.</div>
                     </div>
                 </div>
                 <div class="modal-footer border-0 px-4 pb-4 pt-1">
