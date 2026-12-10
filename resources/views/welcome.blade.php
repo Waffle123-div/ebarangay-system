@@ -896,11 +896,88 @@
       <button class="chat-toggle" id="chatToggle" aria-label="Open Istong AI Assistant" title="Open Istong AI">
         <span class="chat-ai-badge"><i class="fa-solid fa-robot"></i> AI Chat</span>
         <span class="chat-icon-avatar">
-          <img src="{{ asset('images/fisherman.png') }}" alt="Istong AI Mascot" class="chat-mascot-img" width="110" height="110" loading="lazy" decoding="async">
+          <img src="{{ asset('images/fisherman.png') }}" alt="Istong AI Mascot" class="chat-mascot-img" width="110" height="110" loading="eager" decoding="async">
         </span>
         <i class="icon-x chat-icon-close"></i>
       </button>
     </div>
+    <style>
+      #chatToggle {
+        width: 110px !important;
+        height: 110px !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        cursor: pointer;
+        animation: floatMascot 3s ease-in-out infinite;
+      }
+      #chatToggle:hover {
+        transform: scale(1.05);
+      }
+      #chatToggle .chat-ai-badge {
+        position: absolute;
+        top: -5px;
+        right: -10px;
+        background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%);
+        color: #FFFFFF;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 20px;
+        border: 2px solid #FFFFFF;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.15);
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        pointer-events: none;
+        z-index: 10;
+        white-space: nowrap;
+        line-height: 1.2;
+      }
+      [data-theme="dark"] #chatToggle .chat-ai-badge {
+        border-color: #0F172A;
+      }
+      #chatToggle .chat-icon-avatar {
+        width: 100% !important;
+        height: 100% !important;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 0 !important;
+        overflow: visible !important;
+      }
+      #chatToggle .chat-mascot-img {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: contain;
+        pointer-events: none;
+        filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.25));
+      }
+      #chatToggle.active {
+        width: 56px !important;
+        height: 56px !important;
+        border-radius: 9999px !important;
+        background: #DC2626 !important;
+        border: 2px solid #B91C1C !important;
+        box-shadow: 0 10px 24px rgba(220, 38, 38, 0.35) !important;
+        animation: none !important;
+      }
+      #chatToggle.active .chat-ai-badge,
+      #chatToggle.active .chat-icon-avatar {
+        display: none !important;
+      }
+      #chatToggle.active .chat-icon-close {
+        display: inline-flex !important;
+      }
+    </style>
   </div>
 
   <!-- Login Required Modal -->
