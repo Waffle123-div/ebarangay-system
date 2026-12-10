@@ -3293,8 +3293,14 @@ if (auth()->check()) {
             });
         });
 
-        // Finish when new page DOM is ready or restored from bfcache
-        window.addEventListener('pageshow', finishLoader);
+        // Finish when new page DOM is ready or restored from bfcache; force reload if restored from bfcache so logged-out sessions redirect
+        window.addEventListener('pageshow', function (event) {
+            if (event && event.persisted) {
+                window.location.reload();
+                return;
+            }
+            finishLoader();
+        });
         document.addEventListener('DOMContentLoaded', finishLoader);
     })();
     </script>

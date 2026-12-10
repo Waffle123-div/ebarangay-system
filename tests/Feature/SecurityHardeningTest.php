@@ -425,4 +425,37 @@ class SecurityHardeningTest extends TestCase
         $data = $notif->toArray($resident);
         $this->assertSame(route('admin.approvals', [], false), $data['link']);
     }
+
+    public function test_authenticated_portals_send_no_store_cache_headers_and_redirect_after_logout(): void
+    {
+        $resident = $this->makeUser([
+            'role'         => 'resident',
+            'status'       => 'active',
+            'security_pin' => bcrypt('123456'),
+        ]);
+
+        $resPage = $this->actingAs($resident)->get(route('resident.dashboard'));
+        $resPage->assertOk();
+        $cacheControl = (string) $resPage->headers->get('Cache-Control');
+        $this->assertStringContainsString('no-store', $cacheControl);
+        $this->assertStringContainsString('no-cache', $cacheControl);
+        $resPage->assertHeader('Pragma', 'no-cache');
+        $resPage->assertSee('event.persisted', false);
+
+        // After logout, revisiting /resident redirects to resident login
+        $this->actingAs($resident)->post(route('resident.logout'))->assertRedirect();
+        $this->get(route('resident.dashboard'))->assertRedirect(route('resident.login'));
+
+        $admin = $this->makeUser([
+            'user_id' => 'ADM-' . strtoupper(substr(uniqid(), -6)),
+            'role'    => 'Admin',
+            'status'  => 'active',
+        ]);
+
+        $adminPage = $this->actingAs($admin)->get(route('admin.dashboard'));
+        $adminPage->assertOk();
+        $this->assertStringContainsString('no-store', (string) $adminPage->headers->get('Cache-Control'));
+        $adminPage->assertHeader('Pragma', 'no-cache');
+        $adminPage->assertSee('event.persisted', false);
+    }
 }
