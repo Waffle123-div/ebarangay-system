@@ -2668,25 +2668,28 @@
                                             $jsFileName = e($att['file_name'], false);
                                             $jsDocType = e($att['doc_type'], false);
                                         @endphp
-                                        <div class="col-12 col-md-6">
-                                            <div class="bg-light rounded-3 border d-flex align-items-center gap-2 h-100 modal-doc-item overflow-hidden" style="padding: 10px 12px;">
-                                                {{-- Thumbnail / Icon preview with click to view --}}
+                                        <div class="col-12 col-md-6" style="min-width: 0;">
+                                            <div class="bg-light rounded-3 border d-flex align-items-center gap-2 h-100 modal-doc-item overflow-hidden"
+                                                 style="padding: 10px 12px; cursor: pointer;"
+                                                 role="button"
+                                                 tabindex="0"
+                                                 title="Click to preview {{ $att['file_name'] }}"
+                                                 onclick="previewAdminAttachment('{{ $jsFileUrl }}', '{{ addslashes($jsFileName) }}', '{{ addslashes($jsDocType) }}', {{ $isImage ? 'true' : 'false' }})">
+                                                {{-- Thumbnail / Icon preview --}}
                                                 <div class="rounded-3 border bg-white d-flex align-items-center justify-content-center overflow-hidden position-relative shadow-sm" 
-                                                     style="width: 52px; height: 52px; flex-shrink: 0; cursor: pointer; transition: transform 0.15s ease;"
-                                                     onclick="previewAdminAttachment('{{ $jsFileUrl }}', '{{ addslashes($jsFileName) }}', '{{ addslashes($jsDocType) }}', {{ $isImage ? 'true' : 'false' }})"
-                                                     title="Click to preview image/document">
+                                                     style="width: 48px; height: 48px; flex-shrink: 0;">
                                                     @if($isImage)
-                                                        <i class="fa-solid fa-image text-primary" style="font-size: 22px;"></i>
+                                                        <i class="fa-solid fa-image text-primary" style="font-size: 20px;"></i>
                                                         <div class="position-absolute inset-0 bg-primary bg-opacity-10 d-flex align-items-center justify-content-center opacity-0 hover-opacity-100" style="transition: opacity 0.2s;">
                                                             <i class="fa-solid fa-magnifying-glass-plus text-primary" style="font-size: 14px;"></i>
                                                         </div>
                                                     @else
-                                                        <i class="fa-solid fa-file-pdf text-danger" style="font-size: 24px;"></i>
+                                                        <i class="fa-solid fa-file-pdf text-danger" style="font-size: 22px;"></i>
                                                     @endif
                                                 </div>
 
                                                 {{-- Details --}}
-                                                <div class="min-w-0 flex-grow-1">
+                                                <div class="min-w-0 flex-grow-1" style="min-width: 0; width: 0; flex: 1 1 0%;">
                                                     <div class="d-flex align-items-center gap-1 mb-1">
                                                         <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-2 py-0.5 fw-semibold text-truncate d-inline-block" style="font-size: 10px; max-width: 100%;" title="{{ $att['doc_type'] }}">
                                                             <i class="fa-solid fa-tag me-1"></i>{{ $att['doc_type'] }}
@@ -2708,12 +2711,13 @@
                                                             class="btn btn-sm btn-primary rounded-3 px-2 py-1 shadow-sm" 
                                                             style="font-size: 11px;"
                                                             title="View Image / Document"
-                                                            onclick="previewAdminAttachment('{{ $jsFileUrl }}', '{{ addslashes($jsFileName) }}', '{{ addslashes($jsDocType) }}', {{ $isImage ? 'true' : 'false' }})">
+                                                            onclick="event.stopPropagation(); previewAdminAttachment('{{ $jsFileUrl }}', '{{ addslashes($jsFileName) }}', '{{ addslashes($jsDocType) }}', {{ $isImage ? 'true' : 'false' }})">
                                                         <i class="fa-solid fa-eye me-1"></i> View
                                                     </button>
                                                     <a href="{{ $downloadUrl }}" target="_blank" download="{{ $att['file_name'] }}" 
                                                        class="btn btn-sm btn-outline-secondary rounded-3 px-2 py-1" 
                                                        style="font-size: 11px;"
+                                                       onclick="event.stopPropagation();"
                                                        title="Open in new tab / download">
                                                         <i class="fa-solid fa-arrow-up-right-from-square"></i>
                                                     </a>
@@ -3122,9 +3126,9 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
             </div>
-            <div class="modal-body p-4 text-center">
+            <div class="modal-body p-3 p-md-4 text-center">
                 <div id="previewModalImageContainer" class="d-none">
-                    <img id="previewModalImage" src="" alt="Attachment Preview" class="img-fluid rounded-3 border shadow-sm" style="max-height: 72vh; object-fit: contain; width: auto;">
+                    <img id="previewModalImage" src="" alt="Attachment Preview" class="img-fluid rounded-3 border shadow-sm" style="max-height: 72vh; max-width: 100%; object-fit: contain; width: auto;">
                 </div>
                 <div id="previewModalDocContainer" class="d-none">
                     <iframe id="previewModalFrame" src="" class="w-100 rounded-3 border" style="height: 68vh;"></iframe>
