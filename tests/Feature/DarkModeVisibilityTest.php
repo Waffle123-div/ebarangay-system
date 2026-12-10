@@ -68,6 +68,8 @@ class DarkModeVisibilityTest extends TestCase
         $this->assertStringContainsString('html[data-theme="dark"] thead[style*="background"]', $css);
         $this->assertStringContainsString('html[data-theme="dark"] .dropdown-menu', $css);
         $this->assertStringContainsString('html[data-theme="dark"] .urgent-request-row', $css);
+        $this->assertStringContainsString('.min-w-0 { min-width: 0 !important; }', $css);
+        $this->assertStringContainsString('.d-flex > .flex-grow-1', $css);
     }
 
     public function test_resident_portal_views_render_dark_mode_fixes_without_blanket_fw_bold_override(): void

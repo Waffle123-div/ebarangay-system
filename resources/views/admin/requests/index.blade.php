@@ -2668,8 +2668,8 @@
                                             $jsFileName = e($att['file_name'], false);
                                             $jsDocType = e($att['doc_type'], false);
                                         @endphp
-                                        <div class="col-md-6">
-                                            <div class="bg-light rounded-3 border d-flex align-items-center gap-2 h-100 modal-doc-item" style="padding: 10px 12px;">
+                                        <div class="col-12 col-md-6">
+                                            <div class="bg-light rounded-3 border d-flex align-items-center gap-2 h-100 modal-doc-item overflow-hidden" style="padding: 10px 12px;">
                                                 {{-- Thumbnail / Icon preview with click to view --}}
                                                 <div class="rounded-3 border bg-white d-flex align-items-center justify-content-center overflow-hidden position-relative shadow-sm" 
                                                      style="width: 52px; height: 52px; flex-shrink: 0; cursor: pointer; transition: transform 0.15s ease;"
@@ -2688,7 +2688,7 @@
                                                 {{-- Details --}}
                                                 <div class="min-w-0 flex-grow-1">
                                                     <div class="d-flex align-items-center gap-1 mb-1">
-                                                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-2 py-0.5 fw-semibold" style="font-size: 10px;">
+                                                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-2 py-0.5 fw-semibold text-truncate d-inline-block" style="font-size: 10px; max-width: 100%;" title="{{ $att['doc_type'] }}">
                                                             <i class="fa-solid fa-tag me-1"></i>{{ $att['doc_type'] }}
                                                         </span>
                                                     </div>
